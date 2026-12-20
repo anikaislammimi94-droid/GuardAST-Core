@@ -27,10 +27,21 @@ class LiveWebServer {
         }
         return o;
     }
+    std::string urlDecode(const std::string& s) {
+        std::string o;
+        for (size_t i = 0; i < s.size(); ++i) {
+            if (s[i] == '%' && i + 2 < s.size()) {
+                o += static_cast<char>(std::stoi(s.substr(i + 1, 2), nullptr, 16));
+                i += 2;
+            } else if (s[i] == '+') o += ' ';
+            else o += s[i];
+        }
+        return o;
+    }
     std::string getJSON(const std::string& dir) {
         StreamParser p; auto cg = p.scanDirectory(dir);
         ThreatMatrix m; auto reps = m.evaluateStaticCode(cg); auto ints = m.scanRuntimeIntrusion();
-        std::stringstream j; j << "{\"functions\":[";
+        std::stringstream j; j << "{\"target\":\"" << esc(dir) << "\",\"functions\":[";
         for (size_t i = 0; i < reps.size(); ++i) {
             const auto& r = reps[i];
             j << "{\"name\":\"" << esc(r.name) << "\",\"lang\":\"" << esc(cg[r.name].language)
@@ -50,7 +61,7 @@ class LiveWebServer {
         return j.str();
     }
 public:
-    void startServer(const std::string& dir, int port = 8080) {
+    void startServer(std::string active_dir, int port = 8080) {
     #ifdef WEB_WIN
         WSADATA wsa; WSAStartup(MAKEWORD(2, 2), &wsa);
     #endif
@@ -63,10 +74,16 @@ public:
         while (true) {
             int cfd = accept(sfd, nullptr, nullptr);
             if (cfd < 0) continue;
-            char buf[1024] = {0}; recv(cfd, buf, sizeof(buf) - 1, 0);
+            char buf[2048] = {0}; recv(cfd, buf, sizeof(buf) - 1, 0);
             std::string req(buf), body, ct;
             if (req.find("GET /api/live") != std::string::npos) {
-                body = getJSON(dir); ct = "application/json";
+                size_t p_pos = req.find("path=");
+                if (p_pos != std::string::npos) {
+                    size_t end_p = req.find_first_of(" &", p_pos + 5);
+                    std::string new_dir = urlDecode(req.substr(p_pos + 5, end_p - (p_pos + 5)));
+                    if (!new_dir.empty()) active_dir = new_dir;
+                }
+                body = getJSON(active_dir); ct = "application/json";
             } else {
                 std::ifstream f("build/dashboard.html"); std::stringstream ss; ss << f.rdbuf();
                 body = ss.str(); ct = "text/html";
