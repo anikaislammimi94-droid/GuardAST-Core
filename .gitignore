@@ -1,0 +1,6 @@
+build/
+external/
+report.svg
+audit_report.txt
+*.exe
+*.out
