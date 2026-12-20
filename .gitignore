@@ -4,3 +4,4 @@ report.svg
 audit_report.txt
 *.exe
 *.out
+!dashboard.png
