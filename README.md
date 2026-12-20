@@ -68,10 +68,10 @@
 git clone https://github.com
 cd GuardAST-Core
 
-git clone --depth 1 https://github.com external/tree-sitter
-git clone --depth 1 https://github.com external/tree-sitter-cpp
-git clone --depth 1 https://github.com external/tree-sitter-python
-git clone --depth 1 https://github.com external/tree-sitter-javascript
+git clone --depth 1 https://github.comtree-sitter
+git clone --depth 1 https://github.comtree-sitter-cpp
+git clone --depth 1 https://github.comtree-sitter-python
+git clone --depth 1 https://github.comtree-sitter-javascript
 ```
 
 ### 2. Build & Launch Live Dashboard
