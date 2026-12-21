@@ -7,10 +7,10 @@ WORKDIR /app
 COPY . .
 
 RUN mkdir -p external build && \
-    git clone --depth 1 https://github.com external/tree-sitter && \
+    git clone --depth 1 https://github.com/tree-sitter/tree-sitter.git external/tree-sitter && \
     gcc -O2 -c -Iexternal/tree-sitter/lib/include -Iexternal/tree-sitter/lib/src external/tree-sitter/lib/src/lib.c -o build/lib.o && \
     for l in cpp python javascript java c-sharp go; do \
-        git clone --depth 1 https://github.com{l}.git external/tree-sitter-${l} && \
+        git clone --depth 1 https://github.com/tree-sitter/tree-sitter-${l}.git external/tree-sitter-${l} && \
         gcc -O2 -c -Iexternal/tree-sitter/lib/include -Iexternal/tree-sitter/lib/src external/tree-sitter-${l}/src/parser.c -o build/${l}_parser.o && \
         ([ ! -f external/tree-sitter-${l}/src/scanner.c ] || gcc -O2 -c -Iexternal/tree-sitter/lib/include -Iexternal/tree-sitter/lib/src external/tree-sitter-${l}/src/scanner.c -o build/${l}_scanner.o); \
     done && \
