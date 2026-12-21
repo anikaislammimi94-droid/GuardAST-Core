@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <iostream>
 #include <string>
 #include "CustomGuard.hpp"
@@ -16,6 +17,6 @@ int main(int argc, char* argv[]) {
     CustomGuard::verifyHeartbeat();
     LiveWebServer web;
     web.setDefend(defend);
-    web.startServer(target, 8080);
+    const char* env_p = std::getenv("PORT"); int port = env_p ? std::stoi(env_p) : 8080; web.startServer(target, port);
     return 0;
 }

@@ -105,7 +105,7 @@ class LiveWebServer {
     }
 
 public:
-    LiveWebServer() { access_token = generateAccessToken(); }
+    LiveWebServer() { const char* env_t = std::getenv("GUARD_TOKEN"); access_token = env_t ? std::string(env_t) : generateAccessToken(); }
 
     bool defend_mode = false; std::string getEmbeddedHTML(){ return R"GAST_UI(<!DOCTYPE html>
 <html>
