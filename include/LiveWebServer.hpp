@@ -59,7 +59,7 @@ class LiveWebServer {
     }
     std::string getJSON(const std::string& dir) {
         StreamParser p; auto cg = p.scanDirectory(dir);
-        ThreatMatrix m; auto reps = m.evaluateStaticCode(cg);
+        ThreatMatrix m; auto reps = m.evaluateStaticCode(cg); auto ints = m.scanRuntimeIntrusion(defend_mode);
         std::stringstream j; j << "{\"target\":\"" << esc(dir) << "\",\"functions\":[";
         for (size_t i = 0; i < reps.size(); ++i) {
             const auto& r = reps[i];
@@ -69,6 +69,13 @@ class LiveWebServer {
               << "\",\"loops\":" << r.total_loop_depth << ",\"comp\":" << r.complexity
               << ",\"vuln\":\"" << esc(cg[r.unique_id].vuln_details) << "\"}";
             if (i + 1 < reps.size()) j << ",";
+        }
+        j << "],\"intrusions\":[";
+        for (size_t i = 0; i < ints.size(); ++i) {
+            j << "{\"pid\":" << ints[i].pid << ",\"proc\":\"" << esc(ints[i].process_name)
+              << "\",\"type\":\"" << esc(ints[i].threat_type)
+              << "\",\"ip\":\"" << esc(ints[i].attacker_ip) << "\",\"port\":" << ints[i].remote_port << "}";
+            if (i + 1 < ints.size()) j << ",";
         }
         j << "]}";
         return j.str();
@@ -191,7 +198,15 @@ function uploadFile(inp){
   rd.readAsText(f);
 }
 function showDetail(t, d){ document.getElementById('mTitle').innerText = t; document.getElementById('mDesc').innerText = d; document.getElementById('modal').style.display = 'flex'; }
+
+function drawRadar(ints) {
+  const list = ints || [];
+  document.getElementById("kTotal").innerText = list.length + " Nodes";
+  document.getElementById("pHost").innerHTML = list.map(x => `<div class="card" style="border-left-color:#a855f7" onclick="showDetail('${x.proc} (PID: ${x.pid})','Type: ${x.type} | Remote IP: ${x.ip} | Port: ${x.port}')"><div class="ctitle"><span>${x.proc}</span><span style="color:#a855f7;font-size:11px">PID:${x.pid}</span></div><div class="cmeta">${x.type} ➔ <b>${x.ip}${x.port?':'+x.port:''}</b></div></div>`).join("") || '<p style="color:#64748b;font-size:12px">No external IP connections.</p>';
+}
+
 function renderReport(d){
+  if(d.intrusions) drawRadar(d.intrusions);
   let c=[], w=[], s=[];
   (d.functions||[]).forEach(x=>{ if(x.status==='CRITICAL') c.push(x); else if(x.status==='WARNING') w.push(x); else s.push(x); });
   const tot = c.length + w.length + s.length;
@@ -219,6 +234,18 @@ async function scanEngineSelf(){
   if(r.ok) renderReport(await r.json());
 }
 if(token) loadSample('java');
+
+setInterval(async ()=>{
+  if(!token) return;
+  try{
+    const r = await fetch("/api/live", {headers: {"Authorization": "Bearer " + token}});
+    if(r.ok){
+      const d = await r.json();
+      drawRadar(d.intrusions);
+    }
+  }catch(e){}
+}, 3000);
+
 </script>
 </body>
 </html>)GAST_UI";
