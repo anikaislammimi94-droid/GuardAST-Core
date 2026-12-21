@@ -188,7 +188,7 @@ public:
     <div class="col"><div class="ct" style="color:#ef4444">1. CRITICAL RISKS</div><div id="cc"></div></div>
     <div class="col"><div class="ct" style="color:#f59e0b">2. WARNINGS</div><div id="cw"></div></div>
     <div class="col"><div class="ct" style="color:#10b981">3. SAFE FUNCTIONS</div><div id="cs"></div></div>
-    <div class="col"><div class="ct" style="color:#a855f7">4. LIVE HOST RADAR</div><div id="ch"></div></div>
+    <div class="col"><div class="ct" style="color:#a855f7">4. VISITOR DEVICE &amp; HOST RADAR</div><div id="ch"></div></div>
   </div>
 </div>
 <div class="mod" id="mod" onclick="this.style.display='none'"><div class="mbox" onclick="event.stopPropagation()"><h2 id="mt" style="color:#38bdf8;margin-bottom:10px"></h2><p id="mb" style="line-height:1.6;font-size:13px;margin-bottom:15px"></p><button class="btn" onclick="document.getElementById('mod').style.display='none'">Close</button></div></div>
@@ -233,6 +233,59 @@ load();setInterval(load,3000);
 document.getElementById('cpuInfo').innerText=(navigator.hardwareConcurrency||'4')+' Threads';
 document.getElementById('ramInfo').innerText=(navigator.deviceMemory?navigator.deviceMemory+' GB':'Protected');
 document.getElementById('netInfo').innerText=navigator.onLine?'ENCRYPTED (HTTPS)':'OFFLINE';
+
+
+let visitorCards = [];
+async function collectVisitorTelemetry() {
+  const ua = navigator.userAgent;
+  let os = navigator.platform;
+  if (/Android/i.test(ua)) os = "Android Mobile";
+  else if (/iPhone|iPad|iPod/i.test(ua)) os = "Apple iOS";
+  else if (/Win/i.test(ua)) os = "Windows PC";
+  else if (/Mac/i.test(ua)) os = "macOS";
+  else if (/Linux/i.test(ua)) os = "Linux OS";
+
+  let browser = "Web Browser";
+  if (ua.includes("Firefox/")) browser = "Mozilla Firefox";
+  else if (ua.includes("Edg/")) browser = "Microsoft Edge";
+  else if (ua.includes("Chrome/")) browser = "Google Chrome";
+  else if (ua.includes("Safari/")) browser = "Apple Safari";
+
+  const cores = (navigator.hardwareConcurrency || "4") + " Cores";
+  const ram = navigator.deviceMemory ? navigator.deviceMemory + " GB RAM" : "Protected RAM";
+  const res = window.screen.width + "x" + window.screen.height + " (" + window.devicePixelRatio + "x)";
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown";
+  const conn = navigator.connection ? (navigator.connection.effectiveType.toUpperCase() + " ~" + navigator.connection.downlink + " Mbps") : "Active";
+
+  let batStr = "AC Power / Protected";
+  try {
+    if (navigator.getBattery) {
+      const b = await navigator.getBattery();
+      batStr = Math.round(b.level * 100) + "% (" + (b.charging ? "Charging" : "Discharging") + ")";
+    }
+  } catch(e) {}
+
+  document.getElementById("osInfo").innerText = os + " • " + browser;
+  document.getElementById("cpuInfo").innerText = cores;
+  document.getElementById("ramInfo").innerText = ram + " • " + res;
+  document.getElementById("netInfo").innerText = (navigator.onLine ? "HTTPS (" + conn + ")" : "OFFLINE");
+
+  let ipInfo = "Detecting Visitor IP...";
+  try {
+    const ipRes = await fetch("https://ipapi.co");
+    if (ipRes.ok) {
+      const ipData = await ipRes.json();
+      ipInfo = ipData.ip + " (" + (ipData.city || "") + ", " + (ipData.country_name || "") + " • " + (ipData.org || "") + ")";
+    }
+  } catch(e) { ipInfo = "Protected / VPN Active"; }
+
+  visitorCards = [
+    { proc: "YOUR DEVICE: " + os, pid: "CLIENT", type: "BROWSER & SCREEN", ip: browser + " • " + res, port: "" },
+    { proc: "YOUR HARDWARE", pid: cores, type: "MEMORY & BATTERY", ip: ram + " • Battery: " + batStr, port: "" },
+    { proc: "YOUR NETWORK & IP", pid: "HTTPS", type: "GEO & ISP TELEMETRY", ip: ipInfo + " • TZ: " + tz, port: "" }
+  ];
+}
+collectVisitorTelemetry();
 
 let curFilter='ALL',customPath='',customMode=false,authToken=sessionStorage.getItem('gast_tok')||'';
 
@@ -295,14 +348,14 @@ function renderData(d){
   document.getElementById('sHealth').innerText=tot?Math.round((s.length/tot)*100)+'%':'100%';
   document.getElementById('sCrit').innerText=c.length;
   document.getElementById('sWarn').innerText=w.length;
-  document.getElementById('sHost').innerText=(d.intrusions||[]).length;
+  const allHost = [...visitorCards, ...(d.intrusions||[])]; document.getElementById('sHost').innerText=allHost.length;
 
   const mkCard=(x,cls)=>`<div class="item ${cls}" onclick="showInfo('${x.name} (${x.lang})','File: ${x.file} (Line ${x.line}) | Risk Score: ${x.score}/100 | Loop Depth: O(N^${x.loops}) | Details: ${x.vuln||'Clean & Safe Code'}')"><div class="itop"><span class="iname">${x.name}</span><span class="tag">${x.lang}</span></div><div class="isub">${x.file}:${x.line} • Score: ${x.score}/100</div>${x.vuln?`<div class="ivuln">${x.vuln}</div>`:''}</div>`;
 
   document.getElementById('listCrit').innerHTML=c.slice(0,30).map(x=>mkCard(x,'crit')).join('')||'No critical risks found.';
   document.getElementById('listWarn').innerHTML=w.slice(0,30).map(x=>mkCard(x,'warn')).join('')||'No warnings.';
   document.getElementById('listSafe').innerHTML=s.slice(0,30).map(x=>mkCard(x,'safe')).join('')||'No safe functions listed.';
-  document.getElementById('listHost').innerHTML=(d.intrusions||[]).map(x=>`<div class="item intr"><div class="itop"><span class="iname">${x.proc}</span><span class="tag">PID: ${x.pid}</span></div><div class="isub">${x.type||'OUTBOUND'} ➔ ${x.ip}${x.port?':'+x.port:''}</div></div>`).join('')||'No external host connections.';
+  document.getElementById('listHost').innerHTML=allHost.map(x=>`<div class="item intr"><div class="itop"><span class="iname">${x.proc}</span><span class="tag">PID: ${x.pid}</span></div><div class="isub">${x.type||'OUTBOUND'} ➔ ${x.ip}${x.port?':'+x.port:''}</div></div>`).join('')||'No external host connections.';
 }
 
 async function load(){
