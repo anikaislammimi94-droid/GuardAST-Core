@@ -131,7 +131,7 @@ class LiveWebServer {
     <div id="errMsg" style="color:#ef4444;font-size:12px;margin-top:10px"></div>
   </div>
 </div>
-<div class="nav"><div class="logo">🛡️ GuardAST-Core // Cloud SAST Web App</div><div class="pill">● C++17 AST Engine Active</div></div>
+<div class="nav"><div class="logo">🛡️ GuardAST-Core // Cloud SAST Web App</div><div class="pill">● Engineered by Anika Islam Mimi • C++17</div></div>
 <div class="container">
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:16px">
     <div style="background:#0f172a;border:1px solid #0284c7;border-radius:10px;padding:12px;font-size:12px">
