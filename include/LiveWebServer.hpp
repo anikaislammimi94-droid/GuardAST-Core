@@ -251,7 +251,7 @@ detectVisitorDevice();
 function drawRadar(ints) {
   if(myClientCard) ints = [myClientCard, ...(ints||[])];
   const list = ints || [];
-  document.getElementById("kTotal").innerText = list.length + " Nodes";
+  // Keep parsed function count intact
   document.getElementById("pHost").innerHTML = list.map(x => `<div class="card" style="border-left-color:#a855f7" onclick="showDetail('${x.proc} (PID: ${x.pid})','Type: ${x.type} | Remote IP: ${x.ip} | Port: ${x.port}')"><div class="ctitle"><span>${x.proc}</span><span style="color:#a855f7;font-size:11px">PID:${x.pid}</span></div><div class="cmeta">${x.type} ➔ <b>${x.ip}${x.port?':'+x.port:''}</b></div></div>`).join("") || '<p style="color:#64748b;font-size:12px">No external IP connections.</p>';
 }
 
@@ -391,7 +391,7 @@ public:
                     size_t bp = req.find("\r\n\r\n");
                     std::string payload = (bp != std::string::npos) ? req.substr(bp + 4) : "";
                     std::string ext = ".py";
-                    size_t ep = req.find("X-Lang-Ext: ");
+                    size_t ep = req.find("X-Lang-Ext: "); if (ep == std::string::npos) ep = req.find("x-lang-ext: ");
                     if (ep != std::string::npos) { size_t ee = req.find("\r\n", ep + 12); if (ee != std::string::npos) {
                         ext = req.substr(ep + 12, ee - (ep + 12));
                         while (!ext.empty() && (ext.back() == ' ' || ext.back() == '\r' || ext.back() == '\n')) ext.pop_back();
