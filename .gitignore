@@ -5,3 +5,5 @@ audit_report.txt
 *.exe
 *.out
 !dashboard.png
+fintech_test/
+security_audit.log
