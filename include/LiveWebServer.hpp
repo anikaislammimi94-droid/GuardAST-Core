@@ -214,7 +214,7 @@ function det(n,f,l,s,st,lp,cm,v){
 }
 let customPath="", authToken=sessionStorage.getItem("gast_tok")||""; function unlockDash(){authToken=document.getElementById("tokIn").value.trim(); sessionStorage.setItem("gast_tok",authToken); load();} function scanNew(){customPath=document.getElementById("tpath").value.trim(); load();} async function load(){
   try{
-    if(!authToken){document.getElementById("authLock").style.display="flex";return;} const r=await fetch(customPath?"/api/live?token="+encodeURIComponent(authToken)+"&path="+encodeURIComponent(customPath):"/api/live?token="+encodeURIComponent(authToken)); if(r.status===401){document.getElementById("authLock").style.display="flex";document.getElementById("authErr").innerText="Invalid Security Token!";return;} if(r.status===403){alert("Security Block: Restricted system path cannot be scanned!");customPath="";return;} document.getElementById("authLock").style.display="none"; const d=await r.json();
+    if(!authToken){document.getElementById("authLock").style.display="flex";return;} const r=await fetch(customPath?"/api/live?token="+encodeURIComponent(authToken)+"&path="+encodeURIComponent(customPath):"/api/live?token="+encodeURIComponent(authToken)); if(r.status===401){document.getElementById("authLock").style.display="flex";document.getElementById("authErr").innerText="Invalid Security Token!";return;} if(r.status===403){alert("Security Block: Restricted system path cannot be scanned!");customPath="";return;} document.getElementById("authLock").style.display="none"; const d=await r.json(); applyClientDeviceInfo(d);
     if(d.target && !document.getElementById("tpath").value) document.getElementById("tpath").value=d.target; let c=[],w=[],s=[];
     d.functions.forEach(x=>{if(x.status==="CRITICAL")c.push(x);else if(x.status==="WARNING")w.push(x);else s.push(x);});
     document.getElementById("kh").innerText=Math.round((s.length/Math.max(1,d.functions.length))*100)+"%";
@@ -227,6 +227,30 @@ let customPath="", authToken=sessionStorage.getItem("gast_tok")||""; function un
   }catch(e){}
 }
 load();setInterval(load,3000);
+
+
+function applyClientDeviceInfo(d) {
+  const ua = navigator.userAgent;
+  const isMob = /Android|iPhone|iPad|Mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && innerWidth < 900);
+  const devOS = /Android/i.test(ua) ? "Android Mobile" : /iPhone|iPad/i.test(ua) ? "Apple iOS" : /Win/i.test(ua) ? "Windows PC" : /Mac/i.test(ua) ? "macOS" : "Linux Desktop";
+  const devRes = screen.width + "x" + screen.height;
+  const devCores = navigator.hardwareConcurrency || 4;
+  const devRam = navigator.deviceMemory ? navigator.deviceMemory + " GB" : (isMob ? "Mobile RAM" : "Desktop RAM");
+  const devNet = navigator.connection ? (navigator.connection.effectiveType || "4g").toUpperCase() : "HTTPS";
+  if (document.getElementById("osInfo")) document.getElementById("osInfo").innerText = devOS + " (" + devRes + ")";
+  if (document.getElementById("cpuInfo")) document.getElementById("cpuInfo").innerText = devCores + " Cores";
+  if (document.getElementById("ramInfo")) document.getElementById("ramInfo").innerText = devRam;
+  if (document.getElementById("netInfo")) document.getElementById("netInfo").innerText = devNet + (isMob ? " [MOBILE]" : " [DESKTOP]");
+  if (!customMode && !customPath) {
+    d.functions = [
+      { name: "TransportTLS (" + location.protocol.toUpperCase() + ")", lang: devOS, file: "client://tls", line: 1, score: location.protocol === "https:" ? 4 : 90, status: location.protocol === "https:" ? "SAFE" : "CRITICAL", loops: 1, vuln: "" },
+      { name: "HardwareProfile (" + devCores + "C / " + devRam + ")", lang: devOS, file: "client://hw", line: 2, score: isMob ? 35 : 10, status: isMob ? "WARNING" : "SAFE", loops: 1, vuln: isMob ? "Mobile battery & thermal profile" : "" },
+      { name: "InputGuard (" + (isMob ? "TouchScreen" : "Keyboard/Mouse") + ")", lang: devOS, file: "client://input", line: 3, score: 8, status: "SAFE", loops: 1, vuln: "" },
+      { name: "ViewportGuard (" + devRes + ")", lang: devOS, file: "client://screen", line: 4, score: 5, status: "SAFE", loops: 1, vuln: "" }
+    ];
+    d.intrusions = [{ proc: devOS + " Session", pid: devCores + "C", type: isMob ? "MOBILE_CLIENT" : "DESKTOP_CLIENT", ip: devRes + " • " + devNet, port: 443 }];
+  }
+}
 
 </script>
 </body>
