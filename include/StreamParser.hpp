@@ -15,6 +15,9 @@ extern "C" {
     const TSLanguage *tree_sitter_cpp();
     const TSLanguage *tree_sitter_python();
     const TSLanguage *tree_sitter_javascript();
+    const TSLanguage *tree_sitter_java();
+    const TSLanguage *tree_sitter_c_sharp();
+    const TSLanguage *tree_sitter_go();
 }
 namespace fs = std::filesystem;
 
@@ -25,6 +28,7 @@ struct FunctionNode {
     bool has_early_return_leak = false, receives_user_input = false;
     bool has_sql_injection = false, has_command_injection = false;
     bool has_path_traversal = false, has_hardcoded_secret = false, has_weak_crypto = false;
+    bool has_float_money_bug = false, has_pii_log_leak = false, has_race_condition = false;
     std::vector<std::string> called_functions;
 };
 
@@ -33,44 +37,41 @@ class StreamParser {
         uint32_t s = ts_node_start_byte(node), e = ts_node_end_byte(node);
         return (s < src.size() && e <= src.size() && s < e) ? src.substr(s, e - s) : "";
     }
+    std::string toLower(std::string s) { for (char& c : s) c = std::tolower(c); return s; }
     double calcEntropy(const std::string& str) {
         if (str.length() < 8) return 0.0;
-        std::unordered_map<char, int> freq;
-        for (char c : str) freq[c]++;
+        std::unordered_map<char, int> freq; for (char c : str) freq[c]++;
         double ent = 0.0;
         for (auto& [ch, cnt] : freq) { double p = (double)cnt / str.length(); ent -= p * std::log2(p); }
         return ent;
     }
     bool isSource(const std::string& t) {
         return t.find("req.body") != std::string::npos || t.find("req.query") != std::string::npos ||
-               t.find("req.params") != std::string::npos || t.find("request.args") != std::string::npos ||
-               t.find("request.form") != std::string::npos || t.find("input(") != std::string::npos;
+               t.find("request.args") != std::string::npos || t.find("getParameter") != std::string::npos ||
+               t.find("@RequestBody") != std::string::npos || t.find("FromBody") != std::string::npos;
     }
     void analyzeBody(TSNode node, const std::string& src, FunctionNode& fn, int depth, bool& ret, std::unordered_set<std::string>& tvars) {
         if (!ts_node_is_named(node)) return;
         const char* type = ts_node_type(node);
-        std::string txt = getNodeText(node, src);
+        std::string txt = getNodeText(node, src), low = toLower(txt);
+
         bool loop = (strstr(type, "for_") || strstr(type, "while_") || strcmp(type, "do_statement") == 0);
         if (loop) { depth++; fn.max_loop_depth = std::max(fn.max_loop_depth, depth); }
         if (loop || strstr(type, "if_") || strstr(type, "case_") || strstr(type, "catch_")) fn.cyclomatic_complexity++;
         if (strstr(type, "comment")) fn.comment_lines += (ts_node_end_point(node).row - ts_node_start_point(node).row + 1);
 
-        if (strcmp(type, "assignment") == 0 || strcmp(type, "variable_declarator") == 0 || strcmp(type, "init_declarator") == 0) {
-            if (txt.find("SELECT") != std::string::npos || txt.find("INSERT") != std::string::npos || txt.find("DELETE") != std::string::npos) { TSNode l = ts_node_named_child(node, 0); if (!ts_node_is_null(l)) tvars.insert(getNodeText(l, src)); }
-            if (isSource(txt)) {
-                fn.receives_user_input = true;
-                TSNode l = ts_node_named_child(node, 0);
-                if (!ts_node_is_null(l)) tvars.insert(getNodeText(l, src));
+        if (strstr(type, "declaration") || strstr(type, "field") || strstr(type, "parameter")) {
+            if ((low.find("double ") != std::string::npos || low.find("float ") != std::string::npos || low.find("float64") != std::string::npos) &&
+                (low.find("balance") != std::string::npos || low.find("amount") != std::string::npos || low.find("price") != std::string::npos)) {
+                if (!fn.has_float_money_bug) { fn.has_float_money_bug = true; fn.vuln_details += "[FinTech] Float/Double used for money (Use BigDecimal/Decimal); "; }
             }
-            std::string up = txt;
-            for (char& c : up) c = std::toupper(c);
-            if (up.find("SECRET") != std::string::npos || up.find("API_KEY") != std::string::npos || up.find("PASSWORD") != std::string::npos) {
+        }
+        if (strstr(type, "assignment") || strstr(type, "declarator") || strstr(type, "declaration")) {
+            if (isSource(txt)) { fn.receives_user_input = true; TSNode l = ts_node_named_child(node, 0); if (!ts_node_is_null(l)) tvars.insert(getNodeText(l, src)); }
+            if (low.find("secret") != std::string::npos || low.find("api_key") != std::string::npos || low.find("password") != std::string::npos) {
                 size_t q1 = txt.find_first_of("\"'"), q2 = txt.find_last_of("\"'");
-                if (q1 != std::string::npos && q2 != std::string::npos && q2 > q1 + 6) {
-                    if (calcEntropy(txt.substr(q1 + 1, q2 - q1 - 1)) > 3.2) {
-                        fn.has_hardcoded_secret = true;
-                        fn.vuln_details += "Hardcoded Secret/API Key; ";
-                    }
+                if (q1 != std::string::npos && q2 != std::string::npos && q2 > q1 + 6 && calcEntropy(txt.substr(q1 + 1, q2 - q1 - 1)) > 3.2 && !fn.has_hardcoded_secret) {
+                    fn.has_hardcoded_secret = true; fn.vuln_details += "[PCI-DSS 3.4] Hardcoded Secret/Key; ";
                 }
             }
         }
@@ -78,24 +79,22 @@ class StreamParser {
         else if (strcmp(type, "delete_expression") == 0) { if (fn.unfreed_pointers > 0) fn.unfreed_pointers--; if (ret) fn.has_early_return_leak = true; }
         else if (strstr(type, "return_") && fn.unfreed_pointers > 0) ret = true;
 
-        if (strcmp(type, "call_expression") == 0 || strcmp(type, "call") == 0) {
-            TSNode f = ts_node_child_by_field_name(node, "function", 8);
-            if (!ts_node_is_null(f)) {
-                std::string callee = getNodeText(f, src);
-                fn.called_functions.push_back(callee);
-                bool tainted = isSource(txt);
-                for (auto& v : tvars) if (!v.empty() && txt.find(v) != std::string::npos) tainted = true;
+        if (strcmp(type, "call_expression") == 0 || strcmp(type, "call") == 0 || strcmp(type, "method_invocation") == 0 || strcmp(type, "invocation_expression") == 0) {
+            std::string callee = txt.substr(0, txt.find('('));
+            fn.called_functions.push_back(callee);
+            bool tainted = isSource(txt);
+            for (auto& v : tvars) if (!v.empty() && txt.find(v) != std::string::npos) tainted = true;
 
-                if ((callee.find("query") != std::string::npos || callee.find("execute") != std::string::npos) &&
-                    (txt.find("SELECT") != std::string::npos || txt.find("INSERT") != std::string::npos || txt.find("DELETE") != std::string::npos)) {
-                    if (tainted || txt.find("+") != std::string::npos) { fn.has_sql_injection = true; fn.vuln_details += "SQL Injection in " + callee + "(); "; }
-                }
-                if (callee == "os.system" || callee == "system" || callee == "eval" || callee == "exec" || callee == "gets") {
-                    fn.has_command_injection = true; fn.vuln_details += "Command/Code Execution in " + callee + "(); ";
-                }
-                if ((callee.find("readFile") != std::string::npos || callee == "open") && tainted) {
-                    fn.has_path_traversal = true; fn.vuln_details += "Path Traversal in " + callee + "(); ";
-                }
+            if ((low.find("print") != std::string::npos || low.find("log") != std::string::npos) &&
+                (low.find("pin") != std::string::npos || low.find("cvv") != std::string::npos || low.find("card") != std::string::npos || low.find("nid") != std::string::npos)) {
+                if (!fn.has_pii_log_leak) { fn.has_pii_log_leak = true; fn.vuln_details += "[PCI-DSS 3.2] Sensitive Card/PIN/NID logged in plaintext; "; }
+            }
+            if ((low.find("query") != std::string::npos || low.find("execute") != std::string::npos) &&
+                (txt.find("SELECT") != std::string::npos || txt.find("UPDATE") != std::string::npos || txt.find("INSERT") != std::string::npos)) {
+                if ((tainted || txt.find("+") != std::string::npos) && !fn.has_sql_injection) { fn.has_sql_injection = true; fn.vuln_details += "[PCI-DSS 6.5.1] SQL Injection risk; "; }
+            }
+            if (callee == "os.system" || callee == "system" || callee == "eval" || callee == "exec") {
+                if (!fn.has_command_injection) { fn.has_command_injection = true; fn.vuln_details += "[OWASP A03] Command Execution risk; "; }
             }
         }
         for (uint32_t i = 0; i < ts_node_named_child_count(node); ++i) analyzeBody(ts_node_named_child(node, i), src, fn, depth, ret, tvars);
@@ -103,17 +102,21 @@ class StreamParser {
     void extractFunctions(TSNode node, const std::string& src, const std::string& fp, const std::string& lang, std::unordered_map<std::string, FunctionNode>& g) {
         if (!ts_node_is_named(node)) return;
         const char* type = ts_node_type(node);
-        if (strcmp(type, "function_definition") == 0 || strcmp(type, "function_declaration") == 0 || strcmp(type, "method_definition") == 0) {
+        if (strcmp(type, "function_definition") == 0 || strcmp(type, "function_declaration") == 0 || strcmp(type, "method_definition") == 0 || strcmp(type, "method_declaration") == 0) {
             FunctionNode fn; fn.language = lang; fn.file_path = fp;
             fn.start_line = ts_node_start_point(node).row + 1;
             fn.code_lines = ts_node_end_point(node).row - fn.start_line + 2;
             TSNode n = ts_node_child_by_field_name(node, "name", 4);
             if (!ts_node_is_null(n)) fn.name = getNodeText(n, src);
-            else {
-                TSNode d = ts_node_child_by_field_name(node, "declarator", 10);
-                if (!ts_node_is_null(d)) { TSNode in = ts_node_child_by_field_name(d, "declarator", 10); fn.name = !ts_node_is_null(in) ? getNodeText(in, src) : getNodeText(d, src); }
-            }
+            else { TSNode d = ts_node_child_by_field_name(node, "declarator", 10); if (!ts_node_is_null(d)) { TSNode in = ts_node_child_by_field_name(d, "declarator", 10); fn.name = !ts_node_is_null(in) ? getNodeText(in, src) : getNodeText(d, src); } }
             if (fn.name.empty()) fn.name = "func_L" + std::to_string(fn.start_line);
+
+            std::string full_low = toLower(getNodeText(node, src)), name_low = toLower(fn.name);
+            if (name_low.find("transfer") != std::string::npos || name_low.find("withdraw") != std::string::npos || name_low.find("deduct") != std::string::npos) {
+                if (full_low.find("synchronized") == std::string::npos && full_low.find("mutex") == std::string::npos && full_low.find("lock") == std::string::npos && full_low.find("for update") == std::string::npos) {
+                    fn.has_race_condition = true; fn.vuln_details += "[FinTech] Double-Spending / Race Condition (Missing Lock); ";
+                }
+            }
             TSNode b = ts_node_child_by_field_name(node, "body", 4);
             if (!ts_node_is_null(b)) { bool ret = false; std::unordered_set<std::string> tv; analyzeBody(b, src, fn, 0, ret, tv); }
             g[fn.name] = fn; return;
@@ -133,6 +136,9 @@ public:
             if (ext == ".cpp" || ext == ".hpp" || ext == ".h" || ext == ".c") { ts_parser_set_language(p, tree_sitter_cpp()); lang = "C/C++"; }
             else if (ext == ".py") { ts_parser_set_language(p, tree_sitter_python()); lang = "Python"; }
             else if (ext == ".js" || ext == ".ts") { ts_parser_set_language(p, tree_sitter_javascript()); lang = "Node.js"; }
+            else if (ext == ".java") { ts_parser_set_language(p, tree_sitter_java()); lang = "Java Core"; }
+            else if (ext == ".cs") { ts_parser_set_language(p, tree_sitter_c_sharp()); lang = "C# .NET"; }
+            else if (ext == ".go") { ts_parser_set_language(p, tree_sitter_go()); lang = "Go FinTech"; }
             else continue;
             std::ifstream f(ps); std::stringstream buf; buf << f.rdbuf(); std::string sc = buf.str();
             TSTree* t = ts_parser_parse_string(p, nullptr, sc.c_str(), sc.length());

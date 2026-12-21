@@ -1,21 +1,21 @@
 #include <iostream>
-#include <cstdlib>
+#include <string>
 #include "CustomGuard.hpp"
 #include "LiveWebServer.hpp"
 
 int main(int argc, char* argv[]) {
     uint64_t token = CustomGuard::enforceShield();
     std::cout << "[SHIELD] Active! Token: 0x" << std::hex << token << std::dec << "\n";
-    std::string target = (argc > 1) ? argv[1] : ".";
+    std::string target = ".";
+    bool defend = false;
+    for (int i = 1; i < argc; ++i) {
+        std::string a = argv[i];
+        if (a == "--defend") defend = true;
+        else target = a;
+    }
     CustomGuard::verifyHeartbeat();
-
-    #ifdef __linux__
-        std::system("xdg-open http://127.0.0.1:8080 >/dev/null 2>&1 &");
-    #elif defined(_WIN32)
-        std::system("start http://127.0.0.1:8080");
-    #endif
-
     LiveWebServer web;
+    web.setDefend(defend);
     web.startServer(target, 8080);
     return 0;
 }

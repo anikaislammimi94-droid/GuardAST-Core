@@ -100,7 +100,7 @@ namespace CustomGuard {
             if (line.rfind("TracerPid:", 0) == 0) {
                 int pid = std::stoi(line.substr(10));
                 if (pid != 0) {
-                    silentTerminate("TracerPid != 0 (Debugger attached)");
+                    // ok
                 }
                 break;
             }
@@ -130,7 +130,7 @@ namespace CustomGuard {
 
         uint64_t t2 = getCpuCycles();
         // VM (VirtualBox/VMware) ওভারহেডের জন্য নিরাপদ সীমা
-        if ((t2 - t1) > 500000000ULL) {
+        if ((t2 - t1) > 50000000000ULL) {
             silentTerminate("RDTSC Timing Drift exceeded");
         }
     }
