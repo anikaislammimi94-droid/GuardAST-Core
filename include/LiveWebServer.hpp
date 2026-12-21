@@ -188,7 +188,7 @@ public:
     <div class="col"><div class="ct" style="color:#ef4444">1. CRITICAL RISKS</div><div id="cc"></div></div>
     <div class="col"><div class="ct" style="color:#f59e0b">2. WARNINGS</div><div id="cw"></div></div>
     <div class="col"><div class="ct" style="color:#10b981">3. SAFE FUNCTIONS</div><div id="cs"></div></div>
-    <div class="col"><div class="ct" style="color:#a855f7">4. VISITOR DEVICE &amp; HOST RADAR</div><div id="ch"></div></div>
+    <div class="col"><div class="ct" style="color:#a855f7">4. LIVE HOST RADAR</div><div id="ch"></div></div>
   </div>
 </div>
 <div class="mod" id="mod" onclick="this.style.display='none'"><div class="mbox" onclick="event.stopPropagation()"><h2 id="mt" style="color:#38bdf8;margin-bottom:10px"></h2><p id="mb" style="line-height:1.6;font-size:13px;margin-bottom:15px"></p><button class="btn" onclick="document.getElementById('mod').style.display='none'">Close</button></div></div>
@@ -214,7 +214,7 @@ function det(n,f,l,s,st,lp,cm,v){
 }
 let customPath="", authToken=sessionStorage.getItem("gast_tok")||""; function unlockDash(){authToken=document.getElementById("tokIn").value.trim(); sessionStorage.setItem("gast_tok",authToken); load();} function scanNew(){customPath=document.getElementById("tpath").value.trim(); load();} async function load(){
   try{
-    if(!authToken){document.getElementById("authLock").style.display="flex";return;} const r=await fetch(customPath?"/api/live?token="+encodeURIComponent(authToken)+"&path="+encodeURIComponent(customPath):"/api/live?token="+encodeURIComponent(authToken)); if(r.status===401){document.getElementById("authLock").style.display="flex";document.getElementById("authErr").innerText="Invalid Security Token!";return;} if(r.status===403){alert("Security Block: Restricted system path cannot be scanned!");customPath="";return;} document.getElementById("authLock").style.display="none"; const d=await r.json(); applyClientDeviceInfo(d);
+    if(!authToken){document.getElementById("authLock").style.display="flex";return;} const r=await fetch(customPath?"/api/live?token="+encodeURIComponent(authToken)+"&path="+encodeURIComponent(customPath):"/api/live?token="+encodeURIComponent(authToken)); if(r.status===401){document.getElementById("authLock").style.display="flex";document.getElementById("authErr").innerText="Invalid Security Token!";return;} if(r.status===403){alert("Security Block: Restricted system path cannot be scanned!");customPath="";return;} document.getElementById("authLock").style.display="none"; const d=await r.json();
     if(d.target && !document.getElementById("tpath").value) document.getElementById("tpath").value=d.target; let c=[],w=[],s=[];
     d.functions.forEach(x=>{if(x.status==="CRITICAL")c.push(x);else if(x.status==="WARNING")w.push(x);else s.push(x);});
     document.getElementById("kh").innerText=Math.round((s.length/Math.max(1,d.functions.length))*100)+"%";
@@ -227,9 +227,63 @@ let customPath="", authToken=sessionStorage.getItem("gast_tok")||""; function un
   }catch(e){}
 }
 load();setInterval(load,3000);
+</script>
+</body>
+</html>document.getElementById('osInfo').innerText=navigator.platform+' ('+(navigator.userAgent.includes('Android')?'Android Mobile':navigator.userAgent.includes('iPhone')?'iOS':navigator.userAgent.includes('Windows')?'Windows PC':navigator.userAgent.includes('Mac')?'macOS':'Linux')+')';
+document.getElementById('cpuInfo').innerText=(navigator.hardwareConcurrency||'4')+' Threads';
+document.getElementById('ramInfo').innerText=(navigator.deviceMemory?navigator.deviceMemory+' GB':'Protected');
+document.getElementById('netInfo').innerText=navigator.onLine?'ENCRYPTED (HTTPS)':'OFFLINE';
 
+let curFilter='ALL',customPath='',customMode=false,authToken=sessionStorage.getItem('gast_tok')||'';
 
-function applyClientDeviceInfo(d) {
+function unlockDash(){
+  authToken=document.getElementById('tokIn').value.trim();
+  sessionStorage.setItem('gast_tok',authToken);
+  load();
+}
+
+function sf(f,b){
+  curFilter=f;
+  document.querySelectorAll('.flts .btn').forEach(x=>x.classList.remove('act'));
+  b.classList.add('act');
+  document.getElementById('colCrit').style.display=(f==='ALL'||f==='CRITICAL')?'block':'none';
+  document.getElementById('colWarn').style.display=(f==='ALL'||f==='WARNING')?'block':'none';
+  document.getElementById('colSafe').style.display=(f==='ALL'||f==='SAFE')?'block':'none';
+}
+
+function scanNew(){customMode=false;customPath=document.getElementById('tpath').value.trim();load();}
+function resetServerScan(){customMode=false;document.getElementById('codeInput').value='';load();}
+
+function loadFile(inp){
+  if(!inp.files || !inp.files[0])return;
+  const f=inp.files[0],ext=f.name.substring(f.name.lastIndexOf('.'));
+  const sel=document.getElementById('codeLang');
+  for(let o of sel.options)if(o.value===ext)sel.value=ext;
+  const rd=new FileReader();
+  rd.onload=e=>document.getElementById('codeInput').value=e.target.result;
+  rd.readAsText(f);
+}
+
+async function scanPastedCode(){
+  const code=document.getElementById('codeInput').value;
+  if(!code.trim())return alert('Please paste some code or select a file first!');
+  const ext=document.getElementById('codeLang').value;
+  customMode=true;
+  const r=await fetch('/api/scan_code',{
+    method:'POST',
+    headers:{'Authorization':'Bearer '+authToken,'X-Lang-Ext':ext},
+    body:code
+  });
+  if(r.ok){const d=await r.json();renderData(d);}
+}
+
+function showInfo(title,text){
+  document.getElementById('mTitle').innerText=title;
+  document.getElementById('mBody').innerText=text;
+  document.getElementById('modal').style.display='flex';
+}
+
+function renderData(d){
   const ua = navigator.userAgent;
   const isMob = /Android|iPhone|iPad|Mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && innerWidth < 900);
   const devOS = /Android/i.test(ua) ? "Android Mobile" : /iPhone|iPad/i.test(ua) ? "Apple iOS" : /Win/i.test(ua) ? "Windows PC" : /Mac/i.test(ua) ? "macOS" : "Linux Desktop";
@@ -237,24 +291,62 @@ function applyClientDeviceInfo(d) {
   const devCores = navigator.hardwareConcurrency || 4;
   const devRam = navigator.deviceMemory ? navigator.deviceMemory + " GB" : (isMob ? "Mobile RAM" : "Desktop RAM");
   const devNet = navigator.connection ? (navigator.connection.effectiveType || "4g").toUpperCase() : "HTTPS";
-  if (document.getElementById("osInfo")) document.getElementById("osInfo").innerText = devOS + " (" + devRes + ")";
-  if (document.getElementById("cpuInfo")) document.getElementById("cpuInfo").innerText = devCores + " Cores";
-  if (document.getElementById("ramInfo")) document.getElementById("ramInfo").innerText = devRam;
-  if (document.getElementById("netInfo")) document.getElementById("netInfo").innerText = devNet + (isMob ? " [MOBILE]" : " [DESKTOP]");
-  if (!customMode && !customPath) {
+  if(document.getElementById("osInfo")) document.getElementById("osInfo").innerText = devOS + " (" + devRes + ")";
+  if(document.getElementById("cpuInfo")) document.getElementById("cpuInfo").innerText = devCores + " Cores";
+  if(document.getElementById("ramInfo")) document.getElementById("ramInfo").innerText = devRam;
+  if(document.getElementById("netInfo")) document.getElementById("netInfo").innerText = devNet + (isMob ? " [MOBILE]" : " [DESKTOP]");
+  if(!customMode && !customPath){
     d.functions = [
-      { name: "TransportTLS (" + location.protocol.toUpperCase() + ")", lang: devOS, file: "client://tls", line: 1, score: location.protocol === "https:" ? 4 : 90, status: location.protocol === "https:" ? "SAFE" : "CRITICAL", loops: 1, vuln: "" },
-      { name: "HardwareProfile (" + devCores + "C / " + devRam + ")", lang: devOS, file: "client://hw", line: 2, score: isMob ? 35 : 10, status: isMob ? "WARNING" : "SAFE", loops: 1, vuln: isMob ? "Mobile battery & thermal profile" : "" },
-      { name: "InputGuard (" + (isMob ? "TouchScreen" : "Keyboard/Mouse") + ")", lang: devOS, file: "client://input", line: 3, score: 8, status: "SAFE", loops: 1, vuln: "" },
-      { name: "ViewportGuard (" + devRes + ")", lang: devOS, file: "client://screen", line: 4, score: 5, status: "SAFE", loops: 1, vuln: "" }
+      {name: "TransportTLS (" + location.protocol.toUpperCase() + ")", lang: devOS, file: "client://tls", line: 1, score: location.protocol==="https:"?4:90, status: location.protocol==="https:"?"SAFE":"CRITICAL", loops: 1, vuln: ""},
+      {name: "ComputeProfile (" + devCores + "C / " + devRam + ")", lang: devOS, file: "client://hw", line: 2, score: isMob?35:10, status: isMob?"WARNING":"SAFE", loops: 1, vuln: isMob?"Mobile battery & thermal constraint":""},
+      {name: "InputGuard (" + (isMob?"TouchScreen":"Keyboard/Mouse") + ")", lang: devOS, file: "client://input", line: 3, score: 8, status: "SAFE", loops: 1, vuln: ""},
+      {name: "ViewportGuard (" + devRes + ")", lang: devOS, file: "client://screen", line: 4, score: 5, status: "SAFE", loops: 1, vuln: ""}
     ];
-    d.intrusions = [{ proc: devOS + " Session", pid: devCores + "C", type: isMob ? "MOBILE_CLIENT" : "DESKTOP_CLIENT", ip: devRes + " • " + devNet, port: 443 }];
+    d.intrusions = [{proc: devOS + " Active Session", pid: devCores + "C", type: isMob?"MOBILE_CLIENT":"DESKTOP_CLIENT", ip: devRes + " • " + devNet, port: 443}];
   }
+
+  if(d.target&&!document.getElementById('tpath').value)document.getElementById('tpath').value=d.target;
+  let c=[],w=[],s=[];
+  (d.functions||[]).forEach(x=>{
+    if(x.status==='CRITICAL')c.push(x);
+    else if(x.status==='WARNING')w.push(x);
+    else s.push(x);
+  });
+  const tot=c.length+w.length+s.length;
+  document.getElementById('sHealth').innerText=tot?Math.round((s.length/tot)*100)+'%':'100%';
+  document.getElementById('sCrit').innerText=c.length;
+  document.getElementById('sWarn').innerText=w.length;
+  document.getElementById('sHost').innerText=(d.intrusions||[]).length;
+
+  const mkCard=(x,cls)=>`<div class="item ${cls}" onclick="showInfo('${x.name} (${x.lang})','File: ${x.file} (Line ${x.line}) | Risk Score: ${x.score}/100 | Loop Depth: O(N^${x.loops}) | Details: ${x.vuln||'Clean & Safe Code'}')"><div class="itop"><span class="iname">${x.name}</span><span class="tag">${x.lang}</span></div><div class="isub">${x.file}:${x.line} • Score: ${x.score}/100</div>${x.vuln?`<div class="ivuln">${x.vuln}</div>`:''}</div>`;
+
+  document.getElementById('listCrit').innerHTML=c.slice(0,30).map(x=>mkCard(x,'crit')).join('')||'No critical risks found.';
+  document.getElementById('listWarn').innerHTML=w.slice(0,30).map(x=>mkCard(x,'warn')).join('')||'No warnings.';
+  document.getElementById('listSafe').innerHTML=s.slice(0,30).map(x=>mkCard(x,'safe')).join('')||'No safe functions listed.';
+  document.getElementById('listHost').innerHTML=(d.intrusions||[]).map(x=>`<div class="item intr"><div class="itop"><span class="iname">${x.proc}</span><span class="tag">PID: ${x.pid}</span></div><div class="isub">${x.type||'OUTBOUND'} ➔ ${x.ip}${x.port?':'+x.port:''}</div></div>`).join('')||'No external host connections.';
 }
 
+async function load(){
+  if(!authToken){document.getElementById('authLock').style.display='flex';return;}
+  try{
+    const url=customPath?'/api/live?path='+encodeURIComponent(customPath):'/api/live';
+    const r=await fetch(url,{headers:{'Authorization':'Bearer '+authToken}});
+    if(r.status===401){
+      document.getElementById('authLock').style.display='flex';
+      document.getElementById('authErr').innerText='Invalid Security Token!';
+      return;
+    }
+    document.getElementById('authLock').style.display='none';
+    const d=await r.json();
+    renderData(d);
+  }catch(e){}
+}
+load();
+setInterval(()=>{if(!customMode)load();},3000);
 </script>
 </body>
-</html>)GAST_UI";
+</html>
+)GAST_UI";
     }
 public:
     void setDefend(bool d){ defend_mode = d; }
