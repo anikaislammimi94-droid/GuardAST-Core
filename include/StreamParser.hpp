@@ -158,7 +158,7 @@ public:
             if (!e.is_regular_file()) continue;
             std::string ps = e.path().string();
             if (ps.find("external") != std::string::npos || ps.find("build") != std::string::npos || ps.find(".git") != std::string::npos) continue;
-            std::string ext = e.path().extension().string(), lang = "";
+            std::string ext = e.path().extension().string(); while(!ext.empty() && ext.back()<=32) ext.pop_back(); std::string lang = "";
             if (ext == ".cpp" || ext == ".hpp" || ext == ".h" || ext == ".c") { ts_parser_set_language(p, tree_sitter_cpp()); lang = "C/C++"; }
             else if (ext == ".py") { ts_parser_set_language(p, tree_sitter_python()); lang = "Python"; }
             else if (ext == ".js" || ext == ".ts") { ts_parser_set_language(p, tree_sitter_javascript()); lang = "Node.js"; }
