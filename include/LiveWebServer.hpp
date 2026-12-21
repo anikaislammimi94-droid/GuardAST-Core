@@ -84,6 +84,7 @@ class LiveWebServer {
         return R"GAST_UI(<!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060913'/%3E%3Cpath d='M32 8L12 17v15c0 13.5 8.5 26 20 30 11.5-4 20-16.5 20-30V17L32 8z' fill='none' stroke='%2338bdf8' stroke-width='4'/%3E%3Ccircle cx='32' cy='29' r='6' fill='%2310b981'/%3E%3C/svg%3E">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GuardAST-Core // Cloud SAST Web App</title>
 <style>
