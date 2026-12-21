@@ -159,7 +159,8 @@ class LiveWebServer {
       <select id="langSel"><option value=".java">Java</option><option value=".py">Python</option><option value=".js">JS</option><option value=".cpp">C++</option><option value=".cs">C#</option><option value=".go">Go</option><option value=".sql">SQL Script</option></select>
       <input type="file" onchange="uploadFile(this)">
       <button class="run-btn" onclick="runAudit()">▶ Scan Code</button>
-      <button class="sec-btn" onclick="scanEngineSelf()">🔍 Audit GuardAST C++ Source</button>
+      <button class="sec-btn" onclick="scanEngineSelf()">🔍 Audit GuardAST Source</button>
+      <button class="pbtn" style="border-color:#10b981;color:#10b981" onclick="exportBankReport()">📄 Export Bank Audit Report</button>
     </div>
     <textarea id="codeBox" placeholder="Paste code or click a sample button above..."></textarea>
   </div>
@@ -254,7 +255,18 @@ function drawRadar(ints) {
   document.getElementById("pHost").innerHTML = list.map(x => `<div class="card" style="border-left-color:#a855f7" onclick="showDetail('${x.proc} (PID: ${x.pid})','Type: ${x.type} | Remote IP: ${x.ip} | Port: ${x.port}')"><div class="ctitle"><span>${x.proc}</span><span style="color:#a855f7;font-size:11px">PID:${x.pid}</span></div><div class="cmeta">${x.type} ➔ <b>${x.ip}${x.port?':'+x.port:''}</b></div></div>`).join("") || '<p style="color:#64748b;font-size:12px">No external IP connections.</p>';
 }
 
+
+let lastReportData = null;
+function exportBankReport() {
+  if (!lastReportData) return alert("Run a code scan first!");
+  const dt = new Date().toLocaleString();
+  const rows = (lastReportData.functions || []).map(f => `<tr><td>${f.name}()</td><td>${f.lang}</td><td><b>${f.status}</b> (${f.score}/100)</td><td>${f.vuln || 'Compliant (PCI-DSS / BB ICT)'}</td></tr>`).join('');
+  const win = window.open('', '_blank');
+  win.document.write(`<html><head><title>Bank Compliance Audit Report</title><style>body{font-family:Arial,sans-serif;padding:30px}h1{border-bottom:2px solid #0284c7;padding-bottom:8px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:10px;text-align:left;font-size:13px}th{background:#f1f5f9}</style></head><body><h1>🛡️ GuardAST-Core // Banking Compliance Audit Report</h1><p><b>Date:</b> ${dt} | <b>Standards:</b> PCI-DSS v4.0, OWASP Top 10 & Bangladesh Bank ICT Guideline</p><table><tr><th>Function</th><th>Language</th><th>Risk Status</th><th>Findings</th></tr>${rows}</table><script>window.print();<\/script></body></html>`);
+}
+
 function renderReport(d){
+  lastReportData = d;
   if(d.intrusions) drawRadar(d.intrusions);
   let c=[], w=[], s=[];
   (d.functions||[]).forEach(x=>{ if(x.status==='CRITICAL') c.push(x); else if(x.status==='WARNING') w.push(x); else s.push(x); });

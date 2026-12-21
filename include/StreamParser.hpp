@@ -60,6 +60,7 @@ class StreamParser {
         if (loop || strstr(type, "if_") || strstr(type, "case_") || strstr(type, "catch_")) fn.cyclomatic_complexity++;
         if (strstr(type, "comment")) fn.comment_lines += (ts_node_end_point(node).row - ts_node_start_point(node).row + 1);
 
+        if (low.find("md5")!=std::string::npos||low.find("sha1")!=std::string::npos||low.find("des")!=std::string::npos||low.find("ecb")!=std::string::npos){if(!fn.has_weak_crypto){fn.has_weak_crypto=true;fn.vuln_details+="[PCI-DSS 4.2 / BB ICT] Weak Crypto (MD5/SHA1/DES/ECB); ";}}
         if (strstr(type, "declaration") || strstr(type, "field") || strstr(type, "parameter")) {
             if ((low.find("double ") != std::string::npos || low.find("float ") != std::string::npos || low.find("float64") != std::string::npos) &&
                 (low.find("balance") != std::string::npos || low.find("amount") != std::string::npos || low.find("price") != std::string::npos)) {
@@ -121,6 +122,14 @@ class StreamParser {
                 if (full_low.find("synchronized") == std::string::npos && full_low.find("mutex") == std::string::npos && full_low.find("lock") == std::string::npos && full_low.find("for update") == std::string::npos) {
                     fn.has_race_condition = true; fn.vuln_details += "[FinTech] Double-Spending / Race Condition (Missing Lock); ";
                 }
+            }
+            if ((name_low.find("transfer")!=std::string::npos||name_low.find("withdraw")!=std::string::npos||name_low.find("deduct")!=std::string::npos) &&
+                full_low.find("<= 0")==std::string::npos && full_low.find("< 0")==std::string::npos && full_low.find("<=0")==std::string::npos) {
+                fn.has_float_money_bug = true; fn.vuln_details += "[Banking Logic Flaw] Missing Negative/Zero Amount Validation (amount <= 0); ";
+            }
+            if ((name_low.find("balance")!=std::string::npos||name_low.find("statement")!=std::string::npos||name_low.find("account")!=std::string::npos) &&
+                full_low.find("session")==std::string::npos && full_low.find("auth")==std::string::npos && full_low.find("token")==std::string::npos) {
+                fn.has_path_traversal = true; fn.vuln_details += "[OWASP A01 / BB ICT] Potential IDOR (Account Access Without Session Check); ";
             }
             TSNode b = ts_node_child_by_field_name(node, "body", 4);
             if (!ts_node_is_null(b)) { bool ret = false; std::unordered_set<std::string> tv; analyzeBody(b, src, fn, 0, ret, tv); }
