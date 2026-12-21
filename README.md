@@ -3,7 +3,7 @@
 A lightweight (<25MB RAM), single-binary C++17 security auditor combining multi-language AST vulnerability scanning, FinTech compliance rules, anti-debugging self-protection, and real-time network telemetry.
 
 ## 🌐 Live Cloud Application
-* **Live HTTPS Dashboard:** [https://onrender.com](https://onrender.com)
+* **Live HTTPS Dashboard:** [https://guardast-core.onrender.com/](https://guardast-core.onrender.com/)
 * **Access Modes:** Click **Enter Live Guest Demo** (instant access) or unlock Admin Mode with token `Mimi1050`.
 
 ## ✨ Core Capabilities
