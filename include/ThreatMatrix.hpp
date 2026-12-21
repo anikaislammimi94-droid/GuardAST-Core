@@ -189,6 +189,9 @@ public:
             }
             CloseHandle(hSnap);
         }
+    #elif defined(__APPLE__)
+        // macOS Cross-Platform Safe Telemetry Mode
+        alerts.push_back({getpid(), "macOS-GuardAST", "SANDBOX_ACTIVE", "127.0.0.1", 0});
     #endif
         return alerts;
     }

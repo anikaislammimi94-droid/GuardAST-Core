@@ -27,6 +27,9 @@
     #elif defined(__x86_64__) || defined(__i386__)
         #include <x86intrin.h>
     #endif
+#elif defined(__APPLE__)
+    #define CG_MAC
+    #include <unistd.h>
 #elif defined(__linux__)
     #define OS_LINUX
     #include <unistd.h>
