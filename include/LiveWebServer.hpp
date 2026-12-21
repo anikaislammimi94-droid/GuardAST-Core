@@ -151,10 +151,11 @@ class LiveWebServer {
         <button class="pbtn" onclick="loadSample('py')">💉 SQLi (Python)</button>
         <button class="pbtn" onclick="loadSample('cpp')">🧠 Memory Leak (C++)</button>
         <button class="pbtn" onclick="loadSample('js')">🔑 Secret Leak (JS)</button>
+        <button class="pbtn" onclick="loadSample('sql')">🗄️ Unsafe SQL</button>
       </div>
     </div>
     <div class="editor-bar">
-      <select id="langSel"><option value=".java">Java</option><option value=".py">Python</option><option value=".js">JS</option><option value=".cpp">C++</option><option value=".cs">C#</option><option value=".go">Go</option></select>
+      <select id="langSel"><option value=".java">Java</option><option value=".py">Python</option><option value=".js">JS</option><option value=".cpp">C++</option><option value=".cs">C#</option><option value=".go">Go</option><option value=".sql">SQL Script</option></select>
       <input type="file" onchange="uploadFile(this)">
       <button class="run-btn" onclick="runAudit()">▶ Scan Code</button>
       <button class="sec-btn" onclick="scanEngineSelf()">🔍 Audit GuardAST C++ Source</button>
@@ -194,7 +195,8 @@ const SAMPLES = {
   java: { ext: '.java', code: "public class PaymentGateway {\n    public void transferFunds(String fromAcc, String toAcc, double amount, String userPin) {\n        System.out.println(\"Transfer: \" + amount + \" PIN: \" + userPin);\n    }\n    public synchronized void safeAudit() {\n        System.out.println(\"Audit OK\");\n    }\n}" },
   py: { ext: '.py', code: "import os\ndef login_user(request):\n    user = request.args.get(\"username\")\n    query = \"SELECT * FROM users WHERE name = '\" + user + \"'\"\n    cursor.execute(query)\ndef run_cmd(c):\n    os.system(c)\n" },
   cpp: { ext: '.cpp', code: "void processBuffer(int status) {\n    int* data = new int;\n    if (status < 0) { return; }\n    delete data;\n}\n" },
-  js: { ext: '.js', code: "function connectStripe() {\n    const api_key = \"demo_secret_token_998877665544332211aabbcc\";\n    return api_key;\n}\n" }
+  js: { ext: '.js', code: "function connectStripe() {\n    const api_key = \"demo_secret_token_998877665544332211aabbcc\";\n    return api_key;\n}\n" },
+  sql: { ext: '.sql', code: "-- Unsafe Banking Database Script\nGRANT ALL PRIVILEGES ON core_banking.* TO 'app_user'@'%';\nDROP TABLE audit_logs;\n" }
 };
 let token = sessionStorage.getItem('gast_tok') || '';
 function loginAdmin(){ token = document.getElementById('tokIn').value.trim(); sessionStorage.setItem('gast_tok', token); loadSample('java'); }

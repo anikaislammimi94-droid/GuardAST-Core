@@ -89,9 +89,14 @@ class StreamParser {
                 (low.find("pin") != std::string::npos || low.find("cvv") != std::string::npos || low.find("card") != std::string::npos || low.find("nid") != std::string::npos)) {
                 if (!fn.has_pii_log_leak) { fn.has_pii_log_leak = true; fn.vuln_details += "[PCI-DSS 3.2] Sensitive Card/PIN/NID logged in plaintext; "; }
             }
-            if ((low.find("query") != std::string::npos || low.find("execute") != std::string::npos) &&
-                (txt.find("SELECT") != std::string::npos || txt.find("UPDATE") != std::string::npos || txt.find("INSERT") != std::string::npos)) {
-                if ((tainted || txt.find("+") != std::string::npos) && !fn.has_sql_injection) { fn.has_sql_injection = true; fn.vuln_details += "[PCI-DSS 6.5.1] SQL Injection risk; "; }
+            bool has_sql_kw = (low.find("select ") != std::string::npos || low.find("update ") != std::string::npos ||
+                               low.find("insert ") != std::string::npos || low.find("delete ") != std::string::npos ||
+                               low.find("drop ") != std::string::npos);
+            bool has_dyn_var = (txt.find("+") != std::string::npos || txt.find("${") != std::string::npos ||
+                                txt.find("{") != std::string::npos || txt.find("%s") != std::string::npos);
+            if (has_sql_kw && (tainted || has_dyn_var) && !fn.has_sql_injection) {
+                fn.has_sql_injection = true;
+                fn.vuln_details += "[OWASP A03 / PCI-DSS 6.5.1] Critical SQL Injection (Dynamic Query); ";
             }
             if (callee == "os.system" || callee == "system" || callee == "eval" || callee == "exec") {
                 if (!fn.has_command_injection) { fn.has_command_injection = true; fn.vuln_details += "[OWASP A03] Command Execution risk; "; }
@@ -151,6 +156,17 @@ public:
             else if (ext == ".java") { ts_parser_set_language(p, tree_sitter_java()); lang = "Java Core"; }
             else if (ext == ".cs") { ts_parser_set_language(p, tree_sitter_c_sharp()); lang = "C# .NET"; }
             else if (ext == ".go") { ts_parser_set_language(p, tree_sitter_go()); lang = "Go FinTech"; }
+            else if (ext == ".sql") {
+                std::ifstream sf(ps); std::stringstream sb; sb << sf.rdbuf(); std::string sql_txt = toLower(sb.str());
+                FunctionNode fn; fn.language = "Database SQL"; fn.file_path = ps; fn.start_line = 1; fn.code_lines = 15;
+                fn.name = e.path().stem().string() + "_query"; 
+                if (sql_txt.find("grant all") != std::string::npos || sql_txt.find("drop table") != std::string::npos ||
+                    sql_txt.find("password") != std::string::npos || sql_txt.find("exec(") != std::string::npos) {
+                    fn.has_sql_injection = true;
+                    fn.vuln_details += "[Database Security] High-Privilege / Destructive SQL or Plaintext Secret; ";
+                }
+                g[ps + ":" + fn.name] = fn; continue;
+            }
             else continue;
             std::ifstream f(ps); std::stringstream buf; buf << f.rdbuf(); std::string sc = buf.str();
             TSTree* t = ts_parser_parse_string(p, nullptr, sc.c_str(), sc.length());
