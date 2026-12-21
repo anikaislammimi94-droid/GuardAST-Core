@@ -272,7 +272,7 @@ async function collectVisitorTelemetry() {
 
   let ipInfo = "Detecting Visitor IP...";
   try {
-    const ipRes = await fetch("https://ipapi.co");
+    const ipRes = await fetch("https://ipapi.co/json/");
     if (ipRes.ok) {
       const ipData = await ipRes.json();
       ipInfo = ipData.ip + " (" + (ipData.city || "") + ", " + (ipData.country_name || "") + " • " + (ipData.org || "") + ")";
@@ -285,7 +285,7 @@ async function collectVisitorTelemetry() {
     { proc: "YOUR NETWORK & IP", pid: "HTTPS", type: "GEO & ISP TELEMETRY", ip: ipInfo + " • TZ: " + tz, port: "" }
   ];
 }
-collectVisitorTelemetry();
+collectVisitorTelemetry(); setInterval(collectVisitorTelemetry, 5000);
 
 let curFilter='ALL',customPath='',customMode=false,authToken=sessionStorage.getItem('gast_tok')||'';
 
