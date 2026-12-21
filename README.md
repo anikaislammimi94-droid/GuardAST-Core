@@ -1,6 +1,6 @@
 # 🛡️ GuardAST-Core: Cloud SAST & Runtime Cyber Defense Engine
 
-**Created & Engineered by [Anika Islam Mimi](https://github.com)**  
+**Created & Engineered by [Anika Islam Mimi](https://github.com/anikaislammimi94-droid)**  
 *Lightweight C++17 Multi-Language Security Auditor, Banking Compliance Guard & Live Network Radar*
 
 ## 🌐 Live Cloud Application
@@ -14,7 +14,7 @@
 
 ## 🚀 Local Setup
 ```bash
-git clone https://github.com
+git clone https://github.com/anikaislammimi94-droid/GuardAST-Core.git
 cd GuardAST-Core && bash setup.sh && make
 ./build/my_tool . --defend
 ```
