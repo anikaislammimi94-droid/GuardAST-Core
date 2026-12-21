@@ -229,7 +229,23 @@ setInterval(()=>{
   }
 }, 2000);
 
+
+let myClientCard = null;
+async function detectVisitorDevice() {
+  const ua = navigator.userAgent;
+  const isMob = /Android|iPhone|iPad|Mobile/i.test(ua);
+  const devName = /Android/i.test(ua) ? "Android Phone" : /iPhone|iPad/i.test(ua) ? "iPhone / iOS" : /Win/i.test(ua) ? "Windows PC" : "Linux Laptop";
+  let ipStr = screen.width + "x" + screen.height + " (" + (navigator.hardwareConcurrency||4) + " Cores)";
+  try {
+    const res = await fetch("https://ipify.org");
+    if (res.ok) { const j = await res.json(); ipStr = j.ip + " • " + screen.width + "x" + screen.height; }
+  } catch(e) {}
+  myClientCard = { proc: "YOUR DEVICE: " + devName, pid: isMob ? "MOBILE" : "PC", type: "ACTIVE_VISITOR_IP", ip: ipStr, port: 443 };
+}
+detectVisitorDevice();
+
 function drawRadar(ints) {
+  if(myClientCard) ints = [myClientCard, ...(ints||[])];
   const list = ints || [];
   document.getElementById("kTotal").innerText = list.length + " Nodes";
   document.getElementById("pHost").innerHTML = list.map(x => `<div class="card" style="border-left-color:#a855f7" onclick="showDetail('${x.proc} (PID: ${x.pid})','Type: ${x.type} | Remote IP: ${x.ip} | Port: ${x.port}')"><div class="ctitle"><span>${x.proc}</span><span style="color:#a855f7;font-size:11px">PID:${x.pid}</span></div><div class="cmeta">${x.type} ➔ <b>${x.ip}${x.port?':'+x.port:''}</b></div></div>`).join("") || '<p style="color:#64748b;font-size:12px">No external IP connections.</p>';
