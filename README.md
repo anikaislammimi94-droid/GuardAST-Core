@@ -7,6 +7,12 @@
 **GuardAST-Core** is a lightweight (<25MB RAM), zero-dependency, cross-platform cybersecurity and static code analysis engine built in C++17. It combines **Multi-Language AST Taint Analysis**, **Kernel/OS Anti-Debugging**, **Live Host Intrusion Telemetry**, and a **Real-Time Interactive Web Dashboard** into a single native binary.
 
 
+## 🌐 Live Interactive Cloud Demo
+* **Live HTTPS Dashboard:** [https://guardast-core.onrender.com/](https://guardast-core.onrender.com/)
+* **Demo Access Token:** `GAST-Mimi2026` *(Set via `GUARD_TOKEN` env var)*
+
+---
+
 ## 📸 Live Threat Dashboard Preview
 
 ![GuardAST-Core Live Dashboard](dashboard.png)
