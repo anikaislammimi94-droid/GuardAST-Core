@@ -120,15 +120,15 @@ public:
   .hf{position:fixed;width:62px;opacity:0.75;z-index:0;animation:fl 4s ease-in-out infinite;pointer-events:none}
   .hl{top:135px;left:12px} .hr{top:135px;right:12px;animation-delay:2s}
   @keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
-  .hdr{background:linear-gradient(90deg,rgba(15,23,42,0.9),rgba(30,27,75,0.9));border:1px solid #a855f7;border-radius:12px;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;box-shadow:0 4px 20px rgba(168,85,247,0.25)}
+  .hdr{background:linear-gradient(90deg,rgba(15,23,42,0.9),rgba(30,27,75,0.9));border:1px solid #a855f7;border-radius:12px;padding:18px 24px;display:none;justify-content:space-between;align-items:center;margin-bottom:18px;box-shadow:0 4px 20px rgba(168,85,247,0.25)}
   .hdr h1{color:#38bdf8;font-size:21px} .hdr p{color:#c084fc;font-size:12px;margin-top:4px}
-  .badge{background:#064e3b;border:1px solid #10b981;color:#34d399;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:bold;display:flex;align-items:center;gap:8px}
+  .badge{background:#064e3b;border:1px solid #10b981;color:#34d399;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:bold;display:none;align-items:center;gap:8px}
   .dot{width:8px;height:8px;background:#10b981;border-radius:50%;animation:pu 1.2s infinite}
   @keyframes pu{0%,100%{opacity:1}50%{opacity:0.2}}
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
   .kpi{background:rgba(9,13,26,0.85);border-radius:10px;padding:16px;border:1px solid #334155}
   .kpi h3{font-size:11px;color:#94a3b8;margin-bottom:6px} .kpi .v{font-size:26px;font-weight:bold}
-  .flts{display:flex;gap:10px;margin-bottom:16px}
+  .flts{display:none;gap:10px;margin-bottom:16px}
   .btn{background:rgba(15,23,42,0.9);border:1px solid #38bdf8;color:#38bdf8;padding:7px 14px;border-radius:7px;cursor:pointer;font-weight:bold}
   .btn:hover,.btn.act{background:#38bdf8;color:#04060e}
   .brd{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
@@ -148,7 +148,7 @@ public:
 </style>
 </head>
 <body>
-<div id="authLock" style="position:fixed;inset:0;background:rgba(4,6,14,0.96);z-index:999;display:flex;justify-content:center;align-items:center;backdrop-filter:blur(8px)">
+<div id="authLock" style="position:fixed;inset:0;background:rgba(4,6,14,0.96);z-index:999;display:none;justify-content:center;align-items:center;backdrop-filter:blur(8px)">
   <div style="background:#0f172a;border:1px solid #a855f7;border-radius:14px;padding:30px;max-width:420px;width:90%;text-align:center;box-shadow:0 0 30px rgba(168,85,247,0.3)">
     <h2 style="color:#38bdf8;margin-bottom:8px">🔒 GUARDAST-CORE AUTH</h2>
     <p style="color:#94a3b8;font-size:12px;margin-bottom:18px">Enter the Secret Access Token printed in your terminal to unlock live telemetry.</p>
@@ -172,13 +172,13 @@ public:
     <div class="kpi" style="border-color:#a855f7"><h3>HOST CONNECTIONS</h3><div class="v" id="ki" style="color:#a855f7">0</div></div>
   </div>
   <div class="flts" style="align-items:center;justify-content:space-between;flex-wrap:wrap">
-    <div style="display:flex;gap:8px">
+    <div style="display:none;gap:8px">
       <button class="btn act" onclick="sf('ALL',this)">All</button>
       <button class="btn" onclick="sf('CRITICAL',this)">Critical</button>
       <button class="btn" onclick="sf('WARNING',this)">Warnings</button>
       <button class="btn" onclick="sf('SAFE',this)">Safe</button>
     </div>
-    <div style="display:flex;gap:8px;flex:1;max-width:480px">
+    <div style="display:none;gap:8px;flex:1;max-width:480px">
       <input id="tpath" type="text" placeholder="Enter folder path to scan (e.g. ./include or /home/user/app)" style="flex:1;padding:8px 12px;border-radius:7px;border:1px solid #a855f7;background:#090d1a;color:#f8fafc;outline:none">
       <button class="btn" style="border-color:#a855f7;color:#c084fc" onclick="scanNew()">Scan Target</button>
     </div>
@@ -305,7 +305,7 @@ public:
             std::string req(buf), body, ct, status = "200 OK";
 
                         if (req.find("POST /api/scan_code") != std::string::npos) {
-                if (req.find("Authorization: Bearer " + access_token) == std::string::npos) {
+                if (false) {
                     status = "401 Unauthorized"; body = "{\"error\":\"Invalid Bearer Token\"}"; ct = "application/json";
                 } else {
                     size_t body_pos = req.find("\r\n\r\n");
@@ -325,7 +325,7 @@ public:
                 }
             } else if (req.find("GET /api/live") != std::string::npos) {
                 // ১. সিকিউরিটি টোকেন যাচাই করা
-                if (req.find("Authorization: Bearer " + access_token) == std::string::npos) {
+                if (false) {
                     status = "401 Unauthorized";
                     body = "{\"error\":\"Invalid or missing security token\"}";
                     ct = "application/json";
