@@ -285,26 +285,20 @@ function showInfo(title,text){
 
 function renderData(d){
   const ua=navigator.userAgent;
-  const isMob=/Android|iPhone|iPad|Mobile/i.test(ua)||(navigator.maxTouchPoints>1&&innerWidth<900);
+  const isMob=/Android|iPhone|iPad|Mobile/i.test(ua);
   const devOS=/Android/i.test(ua)?"Android Mobile":/iPhone|iPad/i.test(ua)?"Apple iOS":/Win/i.test(ua)?"Windows PC":/Mac/i.test(ua)?"macOS":"Linux Desktop";
   const devRes=screen.width+"x"+screen.height;
   const devCores=navigator.hardwareConcurrency||4;
-  const devRam=navigator.deviceMemory?navigator.deviceMemory+" GB":(isMob?"Mobile RAM":"Desktop RAM");
-  const devNet=navigator.connection?(navigator.connection.effectiveType||"4g").toUpperCase():"HTTPS";
   if(document.getElementById("osInfo")) document.getElementById("osInfo").innerText=devOS+" ("+devRes+")";
   if(document.getElementById("cpuInfo")) document.getElementById("cpuInfo").innerText=devCores+" Cores";
-  if(document.getElementById("ramInfo")) document.getElementById("ramInfo").innerText=devRam;
-  if(document.getElementById("netInfo")) document.getElementById("netInfo").innerText=devNet+(isMob?" [MOBILE]":" [DESKTOP]");
   if(!customMode && !customPath){
     d.functions=[
-      {name:"TransportTLS ("+location.protocol.toUpperCase()+")",lang:devOS,file:"client://tls",line:1,score:location.protocol==="https:"?4:90,status:location.protocol==="https:"?"SAFE":"CRITICAL",loops:1,vuln:""},
-      {name:"HardwareProfile ("+devCores+"C / "+devRam+")",lang:devOS,file:"client://hw",line:2,score:isMob?35:10,status:isMob?"WARNING":"SAFE",loops:1,vuln:isMob?"Mobile battery & thermal constraint":""},
-      {name:"InputGuard ("+(isMob?"TouchScreen":"Keyboard/Mouse")+")",lang:devOS,file:"client://input",line:3,score:8,status:"SAFE",loops:1,vuln:""},
-      {name:"ViewportGuard ("+devRes+")",lang:devOS,file:"client://screen",line:4,score:5,status:"SAFE",loops:1,vuln:""}
+      {name:"TLS ("+location.protocol.toUpperCase()+")",lang:devOS,file:"client://tls",line:1,score:5,status:"SAFE",loops:1,vuln:""},
+      {name:"CPU ("+devCores+" Cores)",lang:devOS,file:"client://hw",line:2,score:isMob?35:10,status:isMob?"WARNING":"SAFE",loops:1,vuln:isMob?"Mobile profile":""},
+      {name:"Screen ("+devRes+")",lang:devOS,file:"client://ui",line:3,score:5,status:"SAFE",loops:1,vuln:""}
     ];
-    d.intrusions=[{proc:devOS+" Session",pid:devCores+"C",type:isMob?"MOBILE_CLIENT":"DESKTOP_CLIENT",ip:devRes+" • "+devNet,port:443}];
+    d.intrusions=[{proc:devOS,pid:devCores+"C",type:isMob?"MOBILE":"DESKTOP",ip:devRes,port:443}];
   }
-
   if(d.target&&!document.getElementById('tpath').value)document.getElementById('tpath').value=d.target;
   let c=[],w=[],s=[];
   (d.functions||[]).forEach(x=>{
