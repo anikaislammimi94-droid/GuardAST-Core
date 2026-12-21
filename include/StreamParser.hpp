@@ -114,7 +114,7 @@ class StreamParser {
             fn.code_lines = ts_node_end_point(node).row - fn.start_line + 2;
             TSNode n = ts_node_child_by_field_name(node, "name", 4);
             if (!ts_node_is_null(n)) fn.name = getNodeText(n, src);
-            else { TSNode d = ts_node_child_by_field_name(node, "declarator", 10); if (!ts_node_is_null(d)) { TSNode in = ts_node_child_by_field_name(d, "declarator", 10); fn.name = !ts_node_is_null(in) ? getNodeText(in, src) : getNodeText(d, src); } }
+            else { TSNode d = ts_node_child_by_field_name(node, "name", 4); if (!ts_node_is_null(d)) { TSNode in = ts_node_child_by_field_name(d, "declarator", 10); fn.name = !ts_node_is_null(in) ? getNodeText(in, src) : getNodeText(d, src); } }
             if (fn.name.empty()) fn.name = "func_L" + std::to_string(fn.start_line);
 
             std::string full_low = toLower(getNodeText(node, src)), name_low = toLower(fn.name);
