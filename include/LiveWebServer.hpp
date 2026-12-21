@@ -263,7 +263,7 @@ async function scanEngineSelf(){
   const r = await fetch('/api/live?path=.%2Finclude', {headers: {'Authorization': 'Bearer ' + token}});
   if(r.ok) renderReport(await r.json());
 }
-if(token){ loadSample('java'); } else { loginGuest(); }
+if(token){ loadSample('java'); }
 
 setInterval(async ()=>{
   if(!token) return;
@@ -312,7 +312,10 @@ public:
                     std::string payload = (bp != std::string::npos) ? req.substr(bp + 4) : "";
                     std::string ext = ".py";
                     size_t ep = req.find("X-Lang-Ext: ");
-                    if (ep != std::string::npos) { size_t ee = req.find("\r\n", ep + 12); if (ee != std::string::npos) ext = req.substr(ep + 12, ee - (ep + 12)); }
+                    if (ep != std::string::npos) { size_t ee = req.find("\r\n", ep + 12); if (ee != std::string::npos) {
+                        ext = req.substr(ep + 12, ee - (ep + 12));
+                        while (!ext.empty() && (ext.back() == ' ' || ext.back() == '\r' || ext.back() == '\n')) ext.pop_back();
+                    } }
                     fs::create_directories("build/temp_scan");
                     for (auto& f : fs::directory_iterator("build/temp_scan")) fs::remove(f.path());
                     std::ofstream tf("build/temp_scan/code" + ext); tf << payload; tf.close();
