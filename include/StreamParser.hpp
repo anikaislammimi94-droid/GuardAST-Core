@@ -124,6 +124,18 @@ class StreamParser {
         for (uint32_t i = 0; i < ts_node_named_child_count(node); ++i) extractFunctions(ts_node_named_child(node, i), src, fp, lang, g);
     }
 public:
+    void propagateCrossFileTaint(std::unordered_map<std::string, FunctionNode>& g) {
+        std::unordered_set<std::string> tainted_funcs;
+        for (const auto& [id, fn] : g) if (fn.receives_user_input) tainted_funcs.insert(fn.name);
+        for (auto& [id, fn] : g) {
+            for (const auto& callee : fn.called_functions) {
+                if (tainted_funcs.count(callee) && !fn.receives_user_input) {
+                    fn.receives_user_input = true;
+                    fn.vuln_details += "[Cross-File Taint] Inherits untrusted input from " + callee + "(); ";
+                }
+            }
+        }
+    }
     std::unordered_map<std::string, FunctionNode> scanDirectory(const std::string& dir) {
         std::unordered_map<std::string, FunctionNode> g;
         if (!fs::exists(dir)) return g;
@@ -144,6 +156,6 @@ public:
             TSTree* t = ts_parser_parse_string(p, nullptr, sc.c_str(), sc.length());
             if (t) { extractFunctions(ts_tree_root_node(t), sc, ps, lang, g); ts_tree_delete(t); }
         }
-        ts_parser_delete(p); return g;
+        ts_parser_delete(p); propagateCrossFileTaint(g); return g;
     }
 };

@@ -24,6 +24,7 @@
     #include <unistd.h>
     #include <limits.h>
     #include <arpa/inet.h>
+    #include <netdb.h>
     #include <signal.h>
 #endif
 
@@ -47,6 +48,14 @@ class ThreatMatrix {
         for (const auto& c : it->second.called_functions) if (g.count(c)) m = std::max(m, computeCumulativeLoopDepth(c, g, vis));
         vis.erase(fn);
         return it->second.max_loop_depth + m;
+    }
+    std::string resolveDomainSafe(const std::string& ip) {
+        struct sockaddr_in sa{}; sa.sin_family = AF_INET;
+        if (inet_pton(AF_INET, ip.c_str(), &sa.sin_addr) != 1) return ip;
+        char host[NI_MAXHOST];
+        if (getnameinfo((struct sockaddr*)&sa, sizeof(sa), host, sizeof(host), nullptr, 0, NI_NAMEREQD) == 0)
+            return ip + " (" + std::string(host) + ")";
+        return ip;
     }
     bool isLoopbackOrZero(const std::string& ip) { return ip.empty() || ip == "0.0.0.0" || ip.rfind("127.", 0) == 0 || ip == "::1"; }
     bool isTrustedDesktop(const std::string& p) {
@@ -153,7 +162,7 @@ public:
                         if (!isLoopbackOrZero(ip)) {
                             int opid = inode_map.count(inode) ? inode_map[inode].first : 0;
                             std::string oname = inode_map.count(inode) ? inode_map[inode].second : "system_proc";
-                            alerts.push_back({opid, oname, "OUTBOUND_TCP", ip, port});
+                            alerts.push_back({opid, oname, "OUTBOUND_TCP", resolveDomainSafe(ip), port});
                         }
                     }
                 }

@@ -6,6 +6,9 @@
 #include <filesystem>
 #include <random>
 #include <ctime>
+#include <thread>
+#include <mutex>
+#include <chrono>
 #include "StreamParser.hpp"
 #include "ThreatMatrix.hpp"
 
@@ -22,6 +25,8 @@
 namespace fs = std::filesystem;
 
 class LiveWebServer {
+    std::string cached_json = "{\"target\":\".\",\"functions\":[],\"intrusions\":[]}", current_dir = ".";
+    std::mutex data_mtx;
     std::string access_token;
 
     std::string generateAccessToken() {
@@ -235,6 +240,24 @@ public:
         sockaddr_in addr{}; addr.sin_family = AF_INET; addr.sin_addr.s_addr = INADDR_ANY; addr.sin_port = htons(port);
         if (bind(sfd, (struct sockaddr*)&addr, sizeof(addr)) < 0) { std::cerr << "Port busy\n"; return; }
         listen(sfd, 10);
+        current_dir = active_dir;
+        std::thread([this]() {
+            int tick = 0;
+            while (true) {
+                std::string dir_copy;
+                { std::lock_guard<std::mutex> lk(data_mtx); dir_copy = current_dir; }
+                if (tick % 10 == 0) { // প্রতি ৩ সেকেন্ডে ফুল AST + নেটওয়ার্ক আপডেট
+                    std::string fresh = getJSON(dir_copy);
+                    std::lock_guard<std::mutex> lk(data_mtx);
+                    cached_json = fresh;
+                } else { // প্রতি ৩০০ms-এ ফাস্ট ১-ক্লিক এক্সপ্লয়েট প্রসেস চেক (CPU সেফ)
+                    ThreatMatrix fast_tm;
+                    fast_tm.scanRuntimeIntrusion(defend_mode);
+                }
+                tick++;
+                std::this_thread::sleep_for(std::chrono::milliseconds(300));
+            }
+        }).detach();
 
         std::cout << "\n========================================================\n";
         std::cout << "[LIVE WEB] Dashboard URL : http://127.0.0.1:" << port << "\n";
