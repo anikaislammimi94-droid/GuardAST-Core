@@ -285,7 +285,7 @@ async function collectVisitorTelemetry() {
     { proc: "YOUR NETWORK & IP", pid: "HTTPS", type: "GEO & ISP TELEMETRY", ip: ipInfo + " • TZ: " + tz, port: "" }
   ];
 }
-collectVisitorTelemetry(); setInterval(collectVisitorTelemetry, 5000);
+collectVisitorTelemetry();
 
 let curFilter='ALL',customPath='',customMode=false,authToken=sessionStorage.getItem('gast_tok')||'';
 
