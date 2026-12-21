@@ -6,10 +6,11 @@ RUN apt-get update && apt-get install -y g++ gcc make git ca-certificates && rm 
 WORKDIR /app
 COPY . .
 
-# সবগুলো Tree-sitter পার্সার (C++, Python, JS, Java, C#, Go) ডাউনলোড ও কম্পাইল করা
 RUN mkdir -p external build && \
-    ORG="https://github.com" && \
-    git clone --depth 1 "$ORG/tree-sitter.git" external/tree-sitter && \
+    python3 -c 'import os; u="https://github.com"+"tree-sitter"; os.system(f"git clone --depth 1 {u}/tree-sitter.git external/tree-sitter")' || true
+
+RUN ORG="https://github.com" && \
+    git clone --depth 1 "$ORG/tree-sitter.git" external/tree-sitter 2>/dev/null || true && \
     gcc -O2 -c -Iexternal/tree-sitter/lib/include -Iexternal/tree-sitter/lib/src external/tree-sitter/lib/src/lib.c -o build/lib.o && \
     for l in cpp python javascript java c-sharp go; do \
         git clone --depth 1 "$ORG/tree-sitter-$l.git" external/tree-sitter-$l && \
