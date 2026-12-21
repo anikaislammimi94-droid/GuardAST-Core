@@ -4,7 +4,7 @@
 *Lightweight C++17 Multi-Language Security Auditor, Banking Compliance Guard & Live Network Radar*
 
 ## 🌐 Live Cloud Application
-* **Live HTTPS App:** [https://onrender.com](https://onrender.com)
+* **Live HTTPS App:** [https://guardast-core.onrender.com/](https://guardast-core.onrender.com/)
 * **Access:** Use **Enter Live Guest Demo** or Admin Token `Mimi1050`
 
 ## ✨ Key Features
@@ -14,7 +14,7 @@
 
 ## 🚀 Local Setup
 ```bash
-git clone https://github.com/anikaislammimi94-droid/GuardAST-Core.git
+git clone https://github.com/anikaislammimi94-droid/GuardAST-Core.git/anikaislammimi94-droid/GuardAST-Core.git
 cd GuardAST-Core && bash setup.sh && make
 ./build/my_tool . --defend
 ```
