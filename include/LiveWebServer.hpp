@@ -359,8 +359,31 @@ public:
         while (true) {
             int cfd = accept(sfd, nullptr, nullptr);
             if (cfd < 0) continue;
-            char buf[16384] = {0}; recv(cfd, buf, sizeof(buf) - 1, 0);
-            std::string req(buf), body, ct, status = "200 OK";
+            std::thread([this, cfd, active_dir]() {
+                std::string req;
+                char chunk[8192];
+                int n = recv(cfd, chunk, sizeof(chunk) - 1, 0);
+                if (n <= 0) {
+                #ifdef WEB_WIN
+                    closesocket(cfd);
+                #else
+                    close(cfd);
+                #endif
+                    return;
+                }
+                req.append(chunk, n);
+                size_t cl_pos = req.find("Content-Length: ");
+                size_t hdr_end = req.find("\r\n\r\n");
+                if (cl_pos != std::string::npos && hdr_end != std::string::npos) {
+                    size_t cl = std::stoul(req.substr(cl_pos + 16));
+                    if (cl > 2097152) cl = 2097152;
+                    while (req.size() < hdr_end + 4 + cl) {
+                        int m = recv(cfd, chunk, sizeof(chunk) - 1, 0);
+                        if (m <= 0) break;
+                        req.append(chunk, m);
+                    }
+                }
+            std::string body, ct, status = "200 OK";
 
             if (req.find("POST /api/scan_code") != std::string::npos) {
                 if (!isAuthorized(req)) { status = "401 Unauthorized"; body = "{\"error\":\"Unauthorized\"}"; ct = "application/json"; }
@@ -395,6 +418,7 @@ public:
         #else
             close(cfd);
         #endif
+            }).detach();
         }
     }
 };
