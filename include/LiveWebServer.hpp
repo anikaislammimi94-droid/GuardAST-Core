@@ -171,6 +171,7 @@ class LiveWebServer {
     <div class="panel"><h3 style="color:#ef4444">🚨 CRITICAL RISKS</h3><div id="pCrit"></div></div>
     <div class="panel"><h3 style="color:#f59e0b">⚠️ WARNINGS</h3><div id="pWarn"></div></div>
     <div class="panel"><h3 style="color:#10b981">✅ SAFE FUNCTIONS</h3><div id="pSafe"></div></div>
+    <div class="panel"><h3 style="color:#a855f7">🌐 LIVE IP &amp; HOST RADAR</h3><div id="pHost"></div></div>
   </div>
 </div>
 <div class="modal" id="modal" onclick="if(event.target===this)this.style.display='none'"><div class="mbox"><h3 id="mTitle" style="color:#38bdf8;margin-bottom:10px"></h3><p id="mDesc" style="color:#cbd5e1;font-size:13px;line-height:1.6;margin-bottom:16px"></p><button class="run-btn" onclick="document.getElementById('modal').style.display='none'">Close</button></div></div>
@@ -262,7 +263,7 @@ async function scanEngineSelf(){
   const r = await fetch('/api/live?path=.%2Finclude', {headers: {'Authorization': 'Bearer ' + token}});
   if(r.ok) renderReport(await r.json());
 }
-if(token) loadSample('java');
+if(token){ loadSample('java'); } else { loginGuest(); }
 
 setInterval(async ()=>{
   if(!token) return;
