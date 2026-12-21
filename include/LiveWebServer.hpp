@@ -383,6 +383,27 @@ async function load(){
     }
     document.getElementById('authLock').style.display='none';
     const d=await r.json();
+  const ua=navigator.userAgent;
+  const isMob=/Android|iPhone|iPad|Mobile/i.test(ua)||(navigator.maxTouchPoints>1&&innerWidth<900);
+  const devOS=/Android/i.test(ua)?"Android Mobile":/iPhone|iPad/i.test(ua)?"Apple iOS":/Win/i.test(ua)?"Windows PC":/Mac/i.test(ua)?"macOS":"Linux Desktop";
+  const devRes=screen.width+"x"+screen.height;
+  const devCores=navigator.hardwareConcurrency||4;
+  const devRam=navigator.deviceMemory?navigator.deviceMemory+" GB":(isMob?"Mobile RAM":"Desktop RAM");
+  const devNet=navigator.connection?(navigator.connection.effectiveType||"4g").toUpperCase():"HTTPS";
+  let bat="AC Power";
+  try{if(navigator.getBattery){const b=await navigator.getBattery();bat=Math.round(b.level*100)+"%";}}catch(e){}
+  if(!document.getElementById("tpath").value || document.getElementById("tpath").value==="."){
+    d.functions=[
+      {name:"TransportTLS ("+location.protocol.toUpperCase()+")",lang:devOS,file:"client://tls",line:1,score:location.protocol==="https:"?4:90,status:location.protocol==="https:"?"SAFE":"CRITICAL",loops:1,vuln:""},
+      {name:"HardwareCompute ("+devCores+" Cores / "+devRam+")",lang:devOS,file:"client://hw",line:2,score:isMob?35:10,status:isMob?"WARNING":"SAFE",loops:1,vuln:isMob?"Mobile thermal & battery profile":""},
+      {name:"BatteryAndPower ("+bat+")",lang:devOS,file:"client://power",line:3,score:12,status:"SAFE",loops:1,vuln:""},
+      {name:"InputAndScreen ("+devRes+" • "+(isMob?"Touch":"Desktop")+")",lang:devOS,file:"client://display",line:4,score:5,status:"SAFE",loops:1,vuln:""}
+    ];
+    d.intrusions=[
+      {proc:devOS+" ("+devRes+")",pid:devCores+"C",type:isMob?"MOBILE_DEVICE":"DESKTOP_DEVICE",ip:devNet+" • Bat:"+bat,port:443}
+    ];
+  }
+
     renderData(d);
   }catch(e){}
 }
