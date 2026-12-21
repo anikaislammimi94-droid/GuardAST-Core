@@ -244,7 +244,7 @@ async function detectVisitorDevice() {
     const res = await fetch("https://ipify.org");
     if (res.ok) { const j = await res.json(); ipStr = j.ip + " • " + screen.width + "x" + screen.height; }
   } catch(e) {}
-  myClientCard = { proc: "YOUR DEVICE: " + devName, pid: isMob ? "MOBILE" : "PC", type: "ACTIVE_VISITOR_IP", ip: ipStr, port: 443 };
+  myClientCard = { proc: "YOUR DEVICE: " + devName, pid: isMob ? "MOBILE" : "PC", type: "Connected Visitor Device", ip: ipStr, port: 443 };
 }
 detectVisitorDevice();
 
@@ -265,6 +265,32 @@ function exportBankReport() {
   win.document.write(`<html><head><title>Bank Compliance Audit Report</title><style>body{font-family:Arial,sans-serif;padding:30px}h1{border-bottom:2px solid #0284c7;padding-bottom:8px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:10px;text-align:left;font-size:13px}th{background:#f1f5f9}</style></head><body><h1>🛡️ GuardAST-Core // Banking Compliance Audit Report</h1><p><b>Date:</b> ${dt} | <b>Standards:</b> PCI-DSS v4.0, OWASP Top 10 & Bangladesh Bank ICT Guideline</p><table><tr><th>Function</th><th>Language</th><th>Risk Status</th><th>Findings</th></tr>${rows}</table><script>window.print();<\/script></body></html>`);
 }
 
+
+function cleanFnName(raw) {
+  let s = String(raw || '').split('(')[0].trim();
+  if (s.includes(' ')) s = s.split(' ').pop();
+  return s.replace(/[*&]/g, '') + '()';
+}
+
+function humanizeFinding(vuln, status) {
+  if (!vuln) {
+    if (status === 'WARNING') return '⚡ High Code Complexity: Deep loops or branches detected. Consider simplifying for better stability.';
+    return '✅ Verified Safe: No security vulnerabilities or banking compliance flaws detected.';
+  }
+  let tips = [];
+  if (vuln.includes('PIN') || vuln.includes('CVV')) tips.push('🚨 Customer PIN/Secret Exposed: Sensitive credentials are printed in plain text. Mask or remove from logs.');
+  if (vuln.includes('Float/Double')) tips.push('💸 Money Calculation Risk: Using float/double causes rounding errors. Use BigDecimal or integer cents.');
+  if (vuln.includes('Negative')) tips.push('🏦 Invalid Transfer Amount Risk: Missing check for negative/zero amounts (amount <= 0).');
+  if (vuln.includes('Race Condition')) tips.push('🔒 Double-Spending Risk: Concurrent money transfer lacks a thread lock (synchronized/mutex).');
+  if (vuln.includes('SQL')) tips.push('💉 Database Hacking Risk (SQLi): User input is mixed into SQL queries. Use Parameterized Queries.');
+  if (vuln.includes('Weak Crypto')) tips.push('🔓 Outdated Encryption (MD5/SHA1/DES): Easily cracked by hackers. Upgrade to AES-256 or SHA-256.');
+  if (vuln.includes('Secret') || vuln.includes('API Key')) tips.push('🔑 Hardcoded Password/API Key: Move secret keys to secure Environment Variables.');
+  if (vuln.includes('Command')) tips.push('💻 System Takeover Risk: Unsafe OS command execution detected.');
+  if (vuln.includes('Memory Leak')) tips.push('🧠 Memory Leak Detected: Allocated memory is not freed on all paths.');
+  if (vuln.includes('IDOR')) tips.push('🪪 Unauthorized Account Access: Balance accessed without verifying user session.');
+  return tips.length ? tips.join('<br>') : ('⚠️ Security Notice: ' + vuln);
+}
+
 function renderReport(d){
   lastReportData = d;
   if(d.intrusions) drawRadar(d.intrusions);
@@ -275,7 +301,7 @@ function renderReport(d){
   document.getElementById('kCrit').innerText = c.length;
   document.getElementById('kWarn').innerText = w.length;
   document.getElementById('kTotal').innerText = tot;
-  const mk = (x, cls) => `<div class="card ${cls}" onclick="showDetail('${x.name} (${x.lang})','Line ${x.line} | Risk: ${x.score}/100 | Complexity: ${x.comp||1} | Loop: O(N^${x.loops}) | Finding: ${x.vuln||'Safe'}')"><div class="ctitle"><span>${x.name}()</span><span style="color:#38bdf8;font-size:11px">${x.lang}</span></div><div class="cmeta">Line ${x.line} • Score: <b>${x.score}/100</b></div>${x.vuln?`<div class="cvuln">${x.vuln}</div>`:''}</div>`;
+  const mk = (x, cls) => `<div class="card ${cls}" onclick="showDetail('${x.name} (${x.lang})','Line ${x.line} | Risk: ${x.score}/100 | Complexity: ${x.comp||1} | Loop: O(N^${x.loops}) | Finding: ${x.vuln||'Safe'}')"><div class="ctitle"><span>${cleanFnName(x.name)}</span><span style="color:#38bdf8;font-size:11px">${x.lang}</span></div><div class="cmeta">Line ${x.line} • Score: <b>${x.score}/100</b></div>${true?`<div class="cvuln" style="color:#e2e8f0;background:rgba(255,255,255,0.05)">${humanizeFinding(x.vuln, x.status)}</div>`:''}</div>`;
   document.getElementById('pCrit').innerHTML = c.map(x=>mk(x,'crit')).join('') || 'No critical risks.';
   document.getElementById('pWarn').innerHTML = w.map(x=>mk(x,'warn')).join('') || 'No warnings.';
   document.getElementById('pSafe').innerHTML = s.map(x=>mk(x,'safe')).join('') || 'No safe functions.';
