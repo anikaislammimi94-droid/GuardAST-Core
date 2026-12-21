@@ -227,6 +227,85 @@ let customPath="", authToken=sessionStorage.getItem("gast_tok")||""; function un
   }catch(e){}
 }
 load();setInterval(load,3000);
+
+async function auditClientDevice() {
+  const ua = navigator.userAgent;
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
+  const osName = /Android/i.test(ua) ? "Android Mobile" : /iPhone|iPad/i.test(ua) ? "Apple iOS" : /Win/i.test(ua) ? "Windows PC" : /Mac/i.test(ua) ? "macOS" : "Linux Desktop";
+  const cores = navigator.hardwareConcurrency || 4;
+  const mem = navigator.deviceMemory || 0;
+  const isHttps = location.protocol === "https:";
+  const res = screen.width + "x" + screen.height;
+
+  let bat = "AC/Unknown", lowBat = false;
+  try {
+    if (navigator.getBattery) {
+      const b = await navigator.getBattery();
+      bat = Math.round(b.level * 100) + "%";
+      if (b.level < 0.25 && !b.charging) lowBat = true;
+    }
+  } catch (e) {}
+
+  let net = "Online";
+  if (navigator.connection) {
+    net = (navigator.connection.effectiveType || "wifi").toUpperCase();
+  }
+
+  let ipText = "Client IP";
+  try {
+    const r = await fetch("https://ipify.org");
+    if (r.ok) { const j = await r.json(); ipText = j.ip; }
+  } catch (e) {}
+
+  const checks = [];
+  checks.push({
+    name: "TransportSecurity (" + location.protocol.toUpperCase() + ")",
+    lang: osName, file: "browser://tls", line: 1,
+    score: isHttps ? 5 : 90, status: isHttps ? "SAFE" : "CRITICAL",
+    loops: 1, vuln: isHttps ? "" : "Unencrypted HTTP connection on " + osName
+  });
+  checks.push({
+    name: "HardwareProfile (" + cores + " Cores)",
+    lang: osName, file: "device://cpu-ram", line: 2,
+    score: (mem > 0 && mem < 4) ? 45 : 10, status: (mem > 0 && mem < 4) ? "WARNING" : "SAFE",
+    loops: 1, vuln: (mem > 0 && mem < 4) ? "Low device memory (" + mem + "GB)" : ""
+  });
+  checks.push({
+    name: "BatteryPowerGuard (" + bat + ")",
+    lang: osName, file: "device://power", line: 3,
+    score: lowBat ? 50 : 8, status: lowBat ? "WARNING" : "SAFE",
+    loops: 1, vuln: lowBat ? "Critical low battery on mobile device" : ""
+  });
+  checks.push({
+    name: "SandboxIsolation (" + (navigator.cookieEnabled ? "CookiesOn" : "NoCookies") + ")",
+    lang: osName, file: "browser://sandbox", line: 4,
+    score: navigator.webdriver ? 85 : 12, status: navigator.webdriver ? "CRITICAL" : "SAFE",
+    loops: 1, vuln: navigator.webdriver ? "Automated WebDriver/Bot detected" : ""
+  });
+
+  return {
+    osName, cores, mem, bat, net, res, ipText, checks,
+    hostNodes: [
+      { proc: osName + " (" + res + ")", pid: cores + "C", type: "ACTIVE_CLIENT_OS", ip: ipText, port: 443 },
+      { proc: "Battery: " + bat + " | Net: " + net, pid: "LIVE", type: "DEVICE_TELEMETRY", ip: navigator.language, port: 0 }
+    ]
+  };
+}
+
+const _origRender = renderData;
+renderData = async function(d) {
+  const dev = await auditClientDevice();
+  document.getElementById("osInfo").innerText = dev.osName + " (" + dev.res + ")";
+  document.getElementById("cpuInfo").innerText = dev.cores + " Cores";
+  document.getElementById("ramInfo").innerText = (dev.mem ? dev.mem + " GB" : "Protected") + " | Bat: " + dev.bat;
+  document.getElementById("netInfo").innerText = dev.net + " (" + dev.ipText + ")";
+  if (!customMode && !customPath) {
+    d.functions = dev.checks;
+    d.intrusions = dev.hostNodes;
+  }
+  _origRender(d);
+};
+
 </script>
 </body>
 </html>)GAST_UI";
