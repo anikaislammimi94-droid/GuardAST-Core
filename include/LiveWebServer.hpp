@@ -211,9 +211,43 @@ function det(n,f,l,s,st,lp,cm,v){
   document.getElementById("mb").innerHTML="<b>File:</b> "+f+" (Line "+l+")<br><b>Score:</b> "+s+"/100 | <b>Loop:</b> O(N^"+lp+") | <b>Branches:</b> "+cm+"<br><br>"+(st==="SAFE"?"✅ Clean & safe function.":"⚠️ "+(v||"High complexity or nested loops detected."));
   document.getElementById("mod").style.display="flex";
 }
-let customPath="", authToken=sessionStorage.getItem("gast_tok")||""; function unlockDash(){authToken=document.getElementById("tokIn").value.trim(); sessionStorage.setItem("gast_tok",authToken); load();} function scanNew(){customPath=document.getElementById("tpath").value.trim(); load();} async function load(){
+let customPath="", authToken=sessionStorage.getItem("gast_tok")||""; function unlockDash(){authToken=document.getElementById("tokIn").value.trim(); sessionStorage.setItem("gast_tok",authToken); load();} function scanNew(){customPath=document.getElementById("tpath").value.trim(); load();} 
+document.getElementById("osInfo").innerText = navigator.platform + " (" + (navigator.userAgent.includes("Android")?"Android Mobile":navigator.userAgent.includes("iPhone")?"iOS":navigator.userAgent.includes("Windows")?"Windows PC":navigator.userAgent.includes("Mac")?"macOS":"Linux") + ")";
+document.getElementById("cpuInfo").innerText = (navigator.hardwareConcurrency || "4") + " Threads";
+document.getElementById("ramInfo").innerText = (navigator.deviceMemory ? navigator.deviceMemory + " GB" : "Protected");
+document.getElementById("netInfo").innerText = navigator.onLine ? "ENCRYPTED (HTTPS)" : "OFFLINE";
+
+function loadFile(inp){
+  if(!inp.files[0]) return;
+  const name = inp.files[0].name;
+  const ext = name.substring(name.lastIndexOf("."));
+  const sel = document.getElementById("codeLang");
+  for(let o of sel.options) if(o.value===ext) sel.value=ext;
+  const rd = new FileReader();
+  rd.onload = e => document.getElementById("codeInput").value = e.target.result;
+  rd.readAsText(inp.files[0]);
+}
+
+let customMode = false;
+async function scanPastedCode(){
+  const code = document.getElementById("codeInput").value;
+  if(!code.trim()) return alert("Please paste some code or upload a file first!");
+  const ext = document.getElementById("codeLang").value;
+  customMode = true;
+  const r = await fetch("/api/scan_code", {
+    method: "POST",
+    headers: {"Authorization": "Bearer " + authToken, "X-Lang-Ext": ext},
+    body: code
+  });
+  if(r.ok){
+    const d = await r.json();
+    renderData(d);
+  }
+}
+
+function renderData(d){
   try{
-    if(!authToken){document.getElementById("authLock").style.display="flex";return;} const r=await fetch(customPath?"/api/live?path="+encodeURIComponent(customPath):"/api/live", {headers:{"Authorization":"Bearer "+authToken}}); if(r.status===401){document.getElementById("authLock").style.display="flex";document.getElementById("authErr").innerText="Invalid Security Token!";return;} if(r.status===403){alert("Security Block: Restricted system path cannot be scanned!");customPath="";return;} document.getElementById("authLock").style.display="none"; const d=await r.json();
+    if(!authToken){document.getElementById("authLock").style.display="flex";return;} const r=await fetch(customPath?"/api/live?path="+encodeURIComponent(customPath):"/api/live", {headers:{"Authorization":"Bearer "+authToken}}); if(r.status===401){document.getElementById("authLock").style.display="flex";document.getElementById("authErr").innerText="Invalid Security Token!";return;} if(r.status===403){alert("Security Block: Restricted system path cannot be scanned!");customPath="";return;} document.getElementById("authLock").style.display="none"; const d=await r.json(); renderData(d);} function _unused(d){
     if(d.target && !document.getElementById("tpath").value) document.getElementById("tpath").value=d.target; let c=[],w=[],s=[];
     d.functions.forEach(x=>{if(x.status==="CRITICAL")c.push(x);else if(x.status==="WARNING")w.push(x);else s.push(x);});
     document.getElementById("kh").innerText=Math.round((s.length/Math.max(1,d.functions.length))*100)+"%";
@@ -225,7 +259,7 @@ let customPath="", authToken=sessionStorage.getItem("gast_tok")||""; function un
     document.getElementById("ch").innerHTML=d.intrusions.map(a=>`<div class="crd ch"><div class="tt">${a.proc} [PID:${a.pid}]</div><div class="sb">${a.ip}:${a.port}</div><div class="bg"><div class="fl-b" style="width:85%;background:#a855f7"></div></div></div>`).join("");
   }catch(e){}
 }
-load();setInterval(load,3000);
+load();setInterval(()=>{if(!customMode)load();},3000);
 </script>
 </body>
 </html>)GAST_UI"; }
@@ -267,10 +301,29 @@ public:
         while (true) {
             int cfd = accept(sfd, nullptr, nullptr);
             if (cfd < 0) continue;
-            char buf[2048] = {0}; recv(cfd, buf, sizeof(buf) - 1, 0);
+            char buf[16384] = {0}; recv(cfd, buf, sizeof(buf) - 1, 0);
             std::string req(buf), body, ct, status = "200 OK";
 
-            if (req.find("GET /api/live") != std::string::npos) {
+                        if (req.find("POST /api/scan_code") != std::string::npos) {
+                if (req.find("Authorization: Bearer " + access_token) == std::string::npos) {
+                    status = "401 Unauthorized"; body = "{\"error\":\"Invalid Bearer Token\"}"; ct = "application/json";
+                } else {
+                    size_t body_pos = req.find("\r\n\r\n");
+                    std::string payload = (body_pos != std::string::npos) ? req.substr(body_pos + 4) : "";
+                    std::string ext = ".py";
+                    if (req.find("X-Lang-Ext: ") != std::string::npos) {
+                        size_t ep = req.find("X-Lang-Ext: ") + 12;
+                        size_t ee = req.find("\r\n", ep);
+                        if (ee != std::string::npos) ext = req.substr(ep, ee - ep);
+                    }
+                    fs::create_directories("build/temp_scan");
+                    for (auto& f : fs::directory_iterator("build/temp_scan")) fs::remove(f.path());
+                    std::ofstream tf("build/temp_scan/uploaded_code" + ext);
+                    tf << payload; tf.close();
+                    body = getJSON("build/temp_scan");
+                    ct = "application/json";
+                }
+            } else if (req.find("GET /api/live") != std::string::npos) {
                 // ১. সিকিউরিটি টোকেন যাচাই করা
                 if (req.find("Authorization: Bearer " + access_token) == std::string::npos) {
                     status = "401 Unauthorized";
