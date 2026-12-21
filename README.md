@@ -9,7 +9,7 @@
 
 ## 🌐 Live Interactive Cloud Demo
 * **Live HTTPS Dashboard:** [https://guardast-core.onrender.com/](https://guardast-core.onrender.com/)
-* **Demo Access Token:** `GAST-Mimi2026` *(Set via `GUARD_TOKEN` env var)*
+* **Demo Access Token:** `Mimi1050` *(Set via `GUARD_TOKEN` env var)*
 
 ---
 
