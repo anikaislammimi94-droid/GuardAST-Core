@@ -107,7 +107,8 @@ class LiveWebServer {
 public:
     LiveWebServer() { const char* env_t = std::getenv("GUARD_TOKEN"); access_token = env_t ? std::string(env_t) : generateAccessToken(); }
 
-    bool defend_mode = false; std::string getEmbeddedHTML(){ return R"GAST_UI(<!DOCTYPE html>
+    bool defend_mode = false; std::string getEmbeddedHTML() {
+        return R"GAST_UI(<!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
@@ -120,15 +121,15 @@ public:
   .hf{position:fixed;width:62px;opacity:0.75;z-index:0;animation:fl 4s ease-in-out infinite;pointer-events:none}
   .hl{top:135px;left:12px} .hr{top:135px;right:12px;animation-delay:2s}
   @keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
-  .hdr{background:linear-gradient(90deg,rgba(15,23,42,0.9),rgba(30,27,75,0.9));border:1px solid #a855f7;border-radius:12px;padding:18px 24px;display:none;justify-content:space-between;align-items:center;margin-bottom:18px;box-shadow:0 4px 20px rgba(168,85,247,0.25)}
+  .hdr{background:linear-gradient(90deg,rgba(15,23,42,0.9),rgba(30,27,75,0.9));border:1px solid #a855f7;border-radius:12px;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;box-shadow:0 4px 20px rgba(168,85,247,0.25)}
   .hdr h1{color:#38bdf8;font-size:21px} .hdr p{color:#c084fc;font-size:12px;margin-top:4px}
-  .badge{background:#064e3b;border:1px solid #10b981;color:#34d399;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:bold;display:none;align-items:center;gap:8px}
+  .badge{background:#064e3b;border:1px solid #10b981;color:#34d399;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:bold;display:flex;align-items:center;gap:8px}
   .dot{width:8px;height:8px;background:#10b981;border-radius:50%;animation:pu 1.2s infinite}
   @keyframes pu{0%,100%{opacity:1}50%{opacity:0.2}}
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
   .kpi{background:rgba(9,13,26,0.85);border-radius:10px;padding:16px;border:1px solid #334155}
   .kpi h3{font-size:11px;color:#94a3b8;margin-bottom:6px} .kpi .v{font-size:26px;font-weight:bold}
-  .flts{display:none;gap:10px;margin-bottom:16px}
+  .flts{display:flex;gap:10px;margin-bottom:16px}
   .btn{background:rgba(15,23,42,0.9);border:1px solid #38bdf8;color:#38bdf8;padding:7px 14px;border-radius:7px;cursor:pointer;font-weight:bold}
   .btn:hover,.btn.act{background:#38bdf8;color:#04060e}
   .brd{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
@@ -148,7 +149,7 @@ public:
 </style>
 </head>
 <body>
-<div id="authLock" style="position:fixed;inset:0;background:rgba(4,6,14,0.96);z-index:999;display:none;justify-content:center;align-items:center;backdrop-filter:blur(8px)">
+<div id="authLock" style="position:fixed;inset:0;background:rgba(4,6,14,0.96);z-index:999;display:flex;justify-content:center;align-items:center;backdrop-filter:blur(8px)">
   <div style="background:#0f172a;border:1px solid #a855f7;border-radius:14px;padding:30px;max-width:420px;width:90%;text-align:center;box-shadow:0 0 30px rgba(168,85,247,0.3)">
     <h2 style="color:#38bdf8;margin-bottom:8px">🔒 GUARDAST-CORE AUTH</h2>
     <p style="color:#94a3b8;font-size:12px;margin-bottom:18px">Enter the Secret Access Token printed in your terminal to unlock live telemetry.</p>
@@ -172,13 +173,13 @@ public:
     <div class="kpi" style="border-color:#a855f7"><h3>HOST CONNECTIONS</h3><div class="v" id="ki" style="color:#a855f7">0</div></div>
   </div>
   <div class="flts" style="align-items:center;justify-content:space-between;flex-wrap:wrap">
-    <div style="display:none;gap:8px">
+    <div style="display:flex;gap:8px">
       <button class="btn act" onclick="sf('ALL',this)">All</button>
       <button class="btn" onclick="sf('CRITICAL',this)">Critical</button>
       <button class="btn" onclick="sf('WARNING',this)">Warnings</button>
       <button class="btn" onclick="sf('SAFE',this)">Safe</button>
     </div>
-    <div style="display:none;gap:8px;flex:1;max-width:480px">
+    <div style="display:flex;gap:8px;flex:1;max-width:480px">
       <input id="tpath" type="text" placeholder="Enter folder path to scan (e.g. ./include or /home/user/app)" style="flex:1;padding:8px 12px;border-radius:7px;border:1px solid #a855f7;background:#090d1a;color:#f8fafc;outline:none">
       <button class="btn" style="border-color:#a855f7;color:#c084fc" onclick="scanNew()">Scan Target</button>
     </div>
@@ -211,58 +212,121 @@ function det(n,f,l,s,st,lp,cm,v){
   document.getElementById("mb").innerHTML="<b>File:</b> "+f+" (Line "+l+")<br><b>Score:</b> "+s+"/100 | <b>Loop:</b> O(N^"+lp+") | <b>Branches:</b> "+cm+"<br><br>"+(st==="SAFE"?"✅ Clean & safe function.":"⚠️ "+(v||"High complexity or nested loops detected."));
   document.getElementById("mod").style.display="flex";
 }
-let customPath="", authToken=sessionStorage.getItem("gast_tok")||""; function unlockDash(){authToken=document.getElementById("tokIn").value.trim(); sessionStorage.setItem("gast_tok",authToken); load();} function scanNew(){customPath=document.getElementById("tpath").value.trim(); load();} 
-document.getElementById("osInfo").innerText = navigator.platform + " (" + (navigator.userAgent.includes("Android")?"Android Mobile":navigator.userAgent.includes("iPhone")?"iOS":navigator.userAgent.includes("Windows")?"Windows PC":navigator.userAgent.includes("Mac")?"macOS":"Linux") + ")";
-document.getElementById("cpuInfo").innerText = (navigator.hardwareConcurrency || "4") + " Threads";
-document.getElementById("ramInfo").innerText = (navigator.deviceMemory ? navigator.deviceMemory + " GB" : "Protected");
-document.getElementById("netInfo").innerText = navigator.onLine ? "ENCRYPTED (HTTPS)" : "OFFLINE";
-
-function loadFile(inp){
-  if(!inp.files[0]) return;
-  const name = inp.files[0].name;
-  const ext = name.substring(name.lastIndexOf("."));
-  const sel = document.getElementById("codeLang");
-  for(let o of sel.options) if(o.value===ext) sel.value=ext;
-  const rd = new FileReader();
-  rd.onload = e => document.getElementById("codeInput").value = e.target.result;
-  rd.readAsText(inp.files[0]);
-}
-
-let customMode = false;
-async function scanPastedCode(){
-  const code = document.getElementById("codeInput").value;
-  if(!code.trim()) return alert("Please paste some code or upload a file first!");
-  const ext = document.getElementById("codeLang").value;
-  customMode = true;
-  const r = await fetch("/api/scan_code", {
-    method: "POST",
-    headers: {"Authorization": "Bearer " + authToken, "X-Lang-Ext": ext},
-    body: code
-  });
-  if(r.ok){
-    const d = await r.json();
-    renderData(d);
-  }
-}
-
-function renderData(d){
+let customPath="", authToken=sessionStorage.getItem("gast_tok")||""; function unlockDash(){authToken=document.getElementById("tokIn").value.trim(); sessionStorage.setItem("gast_tok",authToken); load();} function scanNew(){customPath=document.getElementById("tpath").value.trim(); load();} async function load(){
   try{
-    if(!authToken){document.getElementById("authLock").style.display="flex";return;} const r=await fetch(customPath?"/api/live?path="+encodeURIComponent(customPath):"/api/live", {headers:{"Authorization":"Bearer "+authToken}}); if(r.status===401){document.getElementById("authLock").style.display="flex";document.getElementById("authErr").innerText="Invalid Security Token!";return;} if(r.status===403){alert("Security Block: Restricted system path cannot be scanned!");customPath="";return;} document.getElementById("authLock").style.display="none"; const d=await r.json(); renderData(d);} function _unused(d){
+    if(!authToken){document.getElementById("authLock").style.display="flex";return;} const r=await fetch(customPath?"/api/live?token="+encodeURIComponent(authToken)+"&path="+encodeURIComponent(customPath):"/api/live?token="+encodeURIComponent(authToken)); if(r.status===401){document.getElementById("authLock").style.display="flex";document.getElementById("authErr").innerText="Invalid Security Token!";return;} if(r.status===403){alert("Security Block: Restricted system path cannot be scanned!");customPath="";return;} document.getElementById("authLock").style.display="none"; const d=await r.json();
     if(d.target && !document.getElementById("tpath").value) document.getElementById("tpath").value=d.target; let c=[],w=[],s=[];
     d.functions.forEach(x=>{if(x.status==="CRITICAL")c.push(x);else if(x.status==="WARNING")w.push(x);else s.push(x);});
     document.getElementById("kh").innerText=Math.round((s.length/Math.max(1,d.functions.length))*100)+"%";
     document.getElementById("kc").innerText=c.length;document.getElementById("kw").innerText=w.length;document.getElementById("ki").innerText=d.intrusions.length;
-    const mk=(arr,cls,col)=>arr.slice(0,30).map((x,i)=>`<div class="crd ${cls}" onclick='det(${JSON.stringify(x.name)},${JSON.stringify(x.file)},${x.line},${x.score},${JSON.stringify(x.status)},${x.loops},${x.comp},${JSON.stringify(x.vuln)})'><div class="tt">${i+1}. ${x.name} [${x.lang}]</div><div class="sb">Risk: ${x.score}/100 | Line ${x.line}</div><div class="bg"><div class="fl-b" style="width:${Math.max(8,x.score)}%;background:${col}"></div></div></div>`).join("");
+    const mk=(arr,cls,col)=>arr.map((x,i)=>`<div class="crd ${cls}" onclick='det(${JSON.stringify(x.name)},${JSON.stringify(x.file)},${x.line},${x.score},${JSON.stringify(x.status)},${x.loops},${x.comp},${JSON.stringify(x.vuln)})'><div class="tt">${i+1}. ${x.name} [${x.lang}]</div><div class="sb">Risk: ${x.score}/100 | Line ${x.line}</div><div class="bg"><div class="fl-b" style="width:${Math.max(8,x.score)}%;background:${col}"></div></div></div>`).join("");
     document.getElementById("cc").innerHTML=(flt==="ALL"||flt==="CRITICAL")?mk(c,"cc","#ef4444"):"";
     document.getElementById("cw").innerHTML=(flt==="ALL"||flt==="WARNING")?mk(w,"cw","#f59e0b"):"";
     document.getElementById("cs").innerHTML=(flt==="ALL"||flt==="SAFE")?mk(s,"cs","#10b981"):"";
     document.getElementById("ch").innerHTML=d.intrusions.map(a=>`<div class="crd ch"><div class="tt">${a.proc} [PID:${a.pid}]</div><div class="sb">${a.ip}:${a.port}</div><div class="bg"><div class="fl-b" style="width:85%;background:#a855f7"></div></div></div>`).join("");
   }catch(e){}
 }
-load();setInterval(()=>{if(!customMode)load();},3000);
+load();setInterval(load,3000);
 </script>
 </body>
-</html>)GAST_UI"; }
+</html>document.getElementById('osInfo').innerText=navigator.platform+' ('+(navigator.userAgent.includes('Android')?'Android Mobile':navigator.userAgent.includes('iPhone')?'iOS':navigator.userAgent.includes('Windows')?'Windows PC':navigator.userAgent.includes('Mac')?'macOS':'Linux')+')';
+document.getElementById('cpuInfo').innerText=(navigator.hardwareConcurrency||'4')+' Threads';
+document.getElementById('ramInfo').innerText=(navigator.deviceMemory?navigator.deviceMemory+' GB':'Protected');
+document.getElementById('netInfo').innerText=navigator.onLine?'ENCRYPTED (HTTPS)':'OFFLINE';
+
+let curFilter='ALL',customPath='',customMode=false,authToken=sessionStorage.getItem('gast_tok')||'';
+
+function unlockDash(){
+  authToken=document.getElementById('tokIn').value.trim();
+  sessionStorage.setItem('gast_tok',authToken);
+  load();
+}
+
+function sf(f,b){
+  curFilter=f;
+  document.querySelectorAll('.flts .btn').forEach(x=>x.classList.remove('act'));
+  b.classList.add('act');
+  document.getElementById('colCrit').style.display=(f==='ALL'||f==='CRITICAL')?'block':'none';
+  document.getElementById('colWarn').style.display=(f==='ALL'||f==='WARNING')?'block':'none';
+  document.getElementById('colSafe').style.display=(f==='ALL'||f==='SAFE')?'block':'none';
+}
+
+function scanNew(){customMode=false;customPath=document.getElementById('tpath').value.trim();load();}
+function resetServerScan(){customMode=false;document.getElementById('codeInput').value='';load();}
+
+function loadFile(inp){
+  if(!inp.files || !inp.files[0])return;
+  const f=inp.files[0],ext=f.name.substring(f.name.lastIndexOf('.'));
+  const sel=document.getElementById('codeLang');
+  for(let o of sel.options)if(o.value===ext)sel.value=ext;
+  const rd=new FileReader();
+  rd.onload=e=>document.getElementById('codeInput').value=e.target.result;
+  rd.readAsText(f);
+}
+
+async function scanPastedCode(){
+  const code=document.getElementById('codeInput').value;
+  if(!code.trim())return alert('Please paste some code or select a file first!');
+  const ext=document.getElementById('codeLang').value;
+  customMode=true;
+  const r=await fetch('/api/scan_code',{
+    method:'POST',
+    headers:{'Authorization':'Bearer '+authToken,'X-Lang-Ext':ext},
+    body:code
+  });
+  if(r.ok){const d=await r.json();renderData(d);}
+}
+
+function showInfo(title,text){
+  document.getElementById('mTitle').innerText=title;
+  document.getElementById('mBody').innerText=text;
+  document.getElementById('modal').style.display='flex';
+}
+
+function renderData(d){
+  if(d.target&&!document.getElementById('tpath').value)document.getElementById('tpath').value=d.target;
+  let c=[],w=[],s=[];
+  (d.functions||[]).forEach(x=>{
+    if(x.status==='CRITICAL')c.push(x);
+    else if(x.status==='WARNING')w.push(x);
+    else s.push(x);
+  });
+  const tot=c.length+w.length+s.length;
+  document.getElementById('sHealth').innerText=tot?Math.round((s.length/tot)*100)+'%':'100%';
+  document.getElementById('sCrit').innerText=c.length;
+  document.getElementById('sWarn').innerText=w.length;
+  document.getElementById('sHost').innerText=(d.intrusions||[]).length;
+
+  const mkCard=(x,cls)=>`<div class="item ${cls}" onclick="showInfo('${x.name} (${x.lang})','File: ${x.file} (Line ${x.line}) | Risk Score: ${x.score}/100 | Loop Depth: O(N^${x.loops}) | Details: ${x.vuln||'Clean & Safe Code'}')"><div class="itop"><span class="iname">${x.name}</span><span class="tag">${x.lang}</span></div><div class="isub">${x.file}:${x.line} • Score: ${x.score}/100</div>${x.vuln?`<div class="ivuln">${x.vuln}</div>`:''}</div>`;
+
+  document.getElementById('listCrit').innerHTML=c.slice(0,30).map(x=>mkCard(x,'crit')).join('')||'No critical risks found.';
+  document.getElementById('listWarn').innerHTML=w.slice(0,30).map(x=>mkCard(x,'warn')).join('')||'No warnings.';
+  document.getElementById('listSafe').innerHTML=s.slice(0,30).map(x=>mkCard(x,'safe')).join('')||'No safe functions listed.';
+  document.getElementById('listHost').innerHTML=(d.intrusions||[]).map(x=>`<div class="item intr"><div class="itop"><span class="iname">${x.proc}</span><span class="tag">PID: ${x.pid}</span></div><div class="isub">${x.type||'OUTBOUND'} ➔ ${x.ip}${x.port?':'+x.port:''}</div></div>`).join('')||'No external host connections.';
+}
+
+async function load(){
+  if(!authToken){document.getElementById('authLock').style.display='flex';return;}
+  try{
+    const url=customPath?'/api/live?path='+encodeURIComponent(customPath):'/api/live';
+    const r=await fetch(url,{headers:{'Authorization':'Bearer '+authToken}});
+    if(r.status===401){
+      document.getElementById('authLock').style.display='flex';
+      document.getElementById('authErr').innerText='Invalid Security Token!';
+      return;
+    }
+    document.getElementById('authLock').style.display='none';
+    const d=await r.json();
+    renderData(d);
+  }catch(e){}
+}
+load();
+setInterval(()=>{if(!customMode)load();},3000);
+</script>
+</body>
+</html>
+)GAST_UI";
+    }
 public:
     void setDefend(bool d){ defend_mode = d; }
     void startServer(std::string active_dir, int port = 8080) {
