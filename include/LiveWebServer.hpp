@@ -215,6 +215,15 @@ function det(n,f,l,s,st,lp,cm,v){
 let customPath="", authToken=sessionStorage.getItem("gast_tok")||""; function unlockDash(){authToken=document.getElementById("tokIn").value.trim(); sessionStorage.setItem("gast_tok",authToken); load();} function scanNew(){customPath=document.getElementById("tpath").value.trim(); load();} async function load(){
   try{
     if(!authToken){document.getElementById("authLock").style.display="flex";return;} const r=await fetch(customPath?"/api/live?token="+encodeURIComponent(authToken)+"&path="+encodeURIComponent(customPath):"/api/live?token="+encodeURIComponent(authToken)); if(r.status===401){document.getElementById("authLock").style.display="flex";document.getElementById("authErr").innerText="Invalid Security Token!";return;} if(r.status===403){alert("Security Block: Restricted system path cannot be scanned!");customPath="";return;} document.getElementById("authLock").style.display="none"; const d=await r.json();
+  const ua=navigator.userAgent;
+  const isMob=/Android|iPhone|iPad|Mobile/i.test(ua)||(navigator.maxTouchPoints>1&&innerWidth<900);
+  const devOS=/Android/i.test(ua)?"Android Mobile":/iPhone|iPad/i.test(ua)?"Apple iOS":/Win/i.test(ua)?"Windows PC":/Mac/i.test(ua)?"macOS":"Linux Desktop";
+  const devRes=screen.width+"x"+screen.height;
+  const devCores=navigator.hardwareConcurrency||4;
+  const devRam=navigator.deviceMemory?navigator.deviceMemory+" GB":(isMob?"Mobile RAM":"Desktop RAM");
+  const devNet=navigator.connection?(navigator.connection.effectiveType||"4g").toUpperCase():"HTTPS";
+  let bat="AC Power";
+  try{if(navigator.getBattery){const b=await navigator.getBattery();bat=Math.round(b.level*100)+"%";
     if(d.target && !document.getElementById("tpath").value) document.getElementById("tpath").value=d.target; let c=[],w=[],s=[];
     d.functions.forEach(x=>{if(x.status==="CRITICAL")c.push(x);else if(x.status==="WARNING")w.push(x);else s.push(x);});
     document.getElementById("kh").innerText=Math.round((s.length/Math.max(1,d.functions.length))*100)+"%";
@@ -382,16 +391,7 @@ async function load(){
       return;
     }
     document.getElementById('authLock').style.display='none';
-    const d=await r.json();
-  const ua=navigator.userAgent;
-  const isMob=/Android|iPhone|iPad|Mobile/i.test(ua)||(navigator.maxTouchPoints>1&&innerWidth<900);
-  const devOS=/Android/i.test(ua)?"Android Mobile":/iPhone|iPad/i.test(ua)?"Apple iOS":/Win/i.test(ua)?"Windows PC":/Mac/i.test(ua)?"macOS":"Linux Desktop";
-  const devRes=screen.width+"x"+screen.height;
-  const devCores=navigator.hardwareConcurrency||4;
-  const devRam=navigator.deviceMemory?navigator.deviceMemory+" GB":(isMob?"Mobile RAM":"Desktop RAM");
-  const devNet=navigator.connection?(navigator.connection.effectiveType||"4g").toUpperCase():"HTTPS";
-  let bat="AC Power";
-  try{if(navigator.getBattery){const b=await navigator.getBattery();bat=Math.round(b.level*100)+"%";}}catch(e){}
+    const d=await r.json();}}catch(e){}
   if(!document.getElementById("tpath").value || document.getElementById("tpath").value==="."){
     d.functions=[
       {name:"TransportTLS ("+location.protocol.toUpperCase()+")",lang:devOS,file:"client://tls",line:1,score:location.protocol==="https:"?4:90,status:location.protocol==="https:"?"SAFE":"CRITICAL",loops:1,vuln:""},
