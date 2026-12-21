@@ -81,7 +81,7 @@ class LiveWebServer {
 <title>GuardAST-Core // Cloud SAST Web App</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
-  body{background:#060913;color:#e2e8f0;min-height:100vh}
+  body{background:#060913;color:#e2e8f0;min-height:100vh;overflow-x:hidden} canvas{position:fixed;top:0;left:0;z-index:0;opacity:0.32;pointer-events:none} .nav,.container{position:relative;z-index:2}
   .nav{background:#0b1120;border-bottom:1px solid #1e293b;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
   .logo{font-weight:700;font-size:18px;color:#38bdf8}
   .pill{font-size:12px;color:#10b981;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.4);padding:5px 12px;border-radius:20px}
@@ -112,6 +112,7 @@ class LiveWebServer {
 </style>
 </head>
 <body>
+<canvas id="rain"></canvas>
 <div id="authModal" style="position:fixed;inset:0;background:rgba(4,7,17,0.96);z-index:999;display:flex;justify-content:center;align-items:center;padding:20px">
   <div style="background:#0f172a;border:1px solid #334155;border-radius:16px;padding:30px;max-width:400px;width:100%;text-align:center">
     <h2 style="color:#38bdf8;margin-bottom:8px">🛡️ GuardAST-Core</h2>
@@ -156,6 +157,20 @@ class LiveWebServer {
 </div>
 <div class="modal" id="modal" onclick="if(event.target===this)this.style.display='none'"><div class="mbox"><h3 id="mTitle" style="color:#38bdf8;margin-bottom:10px"></h3><p id="mDesc" style="color:#cbd5e1;font-size:13px;line-height:1.6;margin-bottom:16px"></p><button class="run-btn" onclick="document.getElementById('modal').style.display='none'">Close</button></div></div>
 <script>
+const cv=document.getElementById('rain'),ctx=cv.getContext('2d');
+function rsz(){cv.width=innerWidth;cv.height=innerHeight;}rsz();onresize=rsz;
+const cols=Math.floor(innerWidth/18),drops=Array(cols).fill(1);
+setInterval(()=>{
+  ctx.fillStyle='rgba(6,9,19,0.14)';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.font='13px monospace';
+  for(let i=0;i<drops.length;i++){
+    ctx.fillStyle=i%2===0?'#38bdf8':'#a855f7';
+    ctx.fillText(Math.random()>0.5?'1':'0',i*18,drops[i]*18);
+    if(drops[i]*18>cv.height&&Math.random()>0.975)drops[i]=0;
+    drops[i]++;
+  }
+},55);
+
 const SAMPLES = {
   java: { ext: '.java', code: "public class PaymentGateway {\n    public void transferFunds(String fromAcc, String toAcc, double amount, String userPin) {\n        System.out.println(\"Transfer: \" + amount + \" PIN: \" + userPin);\n    }\n    public synchronized void safeAudit() {\n        System.out.println(\"Audit OK\");\n    }\n}" },
   py: { ext: '.py', code: "import os\ndef login_user(request):\n    user = request.args.get(\"username\")\n    query = \"SELECT * FROM users WHERE name = '\" + user + \"'\"\n    cursor.execute(query)\ndef run_cmd(c):\n    os.system(c)\n" },
