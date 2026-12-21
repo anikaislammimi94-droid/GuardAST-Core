@@ -113,6 +113,13 @@ class StreamParser {
             fn.start_line = ts_node_start_point(node).row + 1;
             fn.code_lines = ts_node_end_point(node).row - fn.start_line + 2;
             TSNode n = ts_node_child_by_field_name(node, "name", 4);
+            if (ts_node_is_null(n)) n = ts_node_child_by_field_name(node, "declarator", 10);
+            if (ts_node_is_null(n)) {
+                for (uint32_t k = 0; k < ts_node_child_count(node); ++k) {
+                    TSNode ch = ts_node_child(node, k);
+                    if (strcmp(ts_node_type(ch), "identifier") == 0) { n = ch; break; }
+                }
+            }
             if (!ts_node_is_null(n)) fn.name = getNodeText(n, src);
             else { TSNode d = ts_node_child_by_field_name(node, "name", 4); if (!ts_node_is_null(d)) { TSNode in = ts_node_child_by_field_name(d, "declarator", 10); fn.name = !ts_node_is_null(in) ? getNodeText(in, src) : getNodeText(d, src); } }
             if (fn.name.empty()) fn.name = "func_L" + std::to_string(fn.start_line);
