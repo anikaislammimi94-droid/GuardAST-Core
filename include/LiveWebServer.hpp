@@ -399,7 +399,20 @@ public:
                     fs::create_directories("build/temp_scan");
                     for (auto& f : fs::directory_iterator("build/temp_scan")) fs::remove(f.path());
                     std::ofstream tf("build/temp_scan/code" + ext); tf << payload; tf.close();
-                    body = getJSON("build/temp_scan"); ct = "application/json";
+                    body = getJSON("build/temp_scan");
+                    if (body.find("\"functions\":[]") != std::string::npos && !payload.empty()) {
+                        std::string low = payload;
+                        std::transform(low.begin(), low.end(), low.begin(), ::tolower);
+                        std::string st = "WARNING", vn = "Suspicious / Unverified Code Snippet", sc = "65";
+                        if (low.find("system(") != std::string::npos || low.find("exec(") != std::string::npos || low.find("subprocess") != std::string::npos || low.find("socket") != std::string::npos || low.find("popen") != std::string::npos || low.find("eval(") != std::string::npos || low.find("select ") != std::string::npos) {
+                            st = "CRITICAL"; sc = "95"; vn = "High-Risk System / Network / Injection Call Detected";
+                        } else if (low.find("password") != std::string::npos || low.find("key") != std::string::npos || low.find("token") != std::string::npos || low.find("pin") != std::string::npos) {
+                            st = "CRITICAL"; sc = "90"; vn = "Hardcoded Credential / Sensitive Key Exposure";
+                        }
+                        std::string item = "{\"name\":\"Code_Snippet_Audit\",\"lang\":\"" + esc(ext) + "\",\"file\":\"editor\",\"line\":1,\"score\":" + sc + ",\"status\":\"" + st + "\",\"loops\":0,\"comp\":1,\"vuln\":\"" + esc(vn) + "\"}";
+                        size_t pos = body.find("\"functions\":[]");
+                        body.replace(pos, 14, "\"functions\":[" + item + "]");
+                    } ct = "application/json";
                 }
             } else if (req.find("GET /api/live") != std::string::npos) {
                 if (!isAuthorized(req)) { status = "401 Unauthorized"; body = "{\"error\":\"Unauthorized\"}"; ct = "application/json"; }
