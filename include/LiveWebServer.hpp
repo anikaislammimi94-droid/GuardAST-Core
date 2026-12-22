@@ -140,7 +140,10 @@ class LiveWebServer {
     </div>
     <div style="background:#0f172a;border:1px solid #7e22ce;border-radius:10px;padding:12px;font-size:12px">
       <b style="color:#c084fc;display:block;margin-bottom:4px">🏦 BANKING &amp; PHISHING URL GUARD</b>
-      <div style="display:flex;gap:6px"><input id="bUrl" type="text" placeholder="Verify banking URL (https://...)" style="flex:1;padding:4px 8px;background:#04060e;color:#fff;border:1px solid #334155;border-radius:6px"><button class="pbtn" onclick="chkBank()">Check</button></div>
+      <div style="display:flex;gap:6px"><input id="bUrl" type="text" placeholder="Verify banking URL (https://...)" style="flex:1;padding:4px 8px;background:#04060e;color:#fff;border:1px solid #334155;border-radius:6px"><button class="pbtn" onclick="chkBank()">Check</button>
+        <button class="pbtn" style="font-size:11px;padding:6px 9px;border-color:#38bdf8;color:#38bdf8" onclick="openBulkUrls()">📋 Bulk URLs</button>
+        <input type="file" id="bulkUrlFile" accept=".txt,.csv" style="display:none" onchange="readBulkUrlFile(this)">
+        <button class="pbtn" style="font-size:11px;padding:6px 9px" onclick="document.getElementById('bulkUrlFile').click()">📂 Upload URL List</button></div>
       <div id="bOut" style="margin-top:4px;font-size:11px;color:#94a3b8"></div>
     </div>
   </div>
@@ -153,6 +156,7 @@ class LiveWebServer {
         <button class="pbtn" onclick="loadSample('cpp')">🧠 Memory Leak (C++)</button>
         <button class="pbtn" onclick="loadSample('js')">🔑 Secret Leak (JS)</button>
         <button class="pbtn" onclick="loadSample('sql')">🗄️ Unsafe SQL</button>
+      <button class="pbtn" style="border-color:#f59e0b;color:#fbbf24" onclick="loadIsoSample()">💳 ISO 8583 / Crypto</button>
       </div>
     </div>
     <div class="editor-bar">
@@ -332,6 +336,40 @@ setInterval(async ()=>{
     }
   }catch(e){}
 }, 3000);
+
+
+
+function auditOneUrl(raw){
+  var u=raw.trim();if(!u)return null;var low=u.toLowerCase(),bad=[];
+  if(low.indexOf("https://")!==0)bad.push("No HTTPS");
+  if(low.indexOf("@")!==-1)bad.push("@ Spoof");
+  if(/https?:\/\/\d+\.\d+\.\d+\.\d+/.test(low))bad.push("Raw IP URL");
+  if(/\.(xyz|top|tk|ml|ga|cf|gq|click|loan|win|zip)(\/|$)/.test(low))bad.push("Phishing TLD");
+  var banks=["brac","dbbl","dutchbangla","bkash","nagad","rocket","citybank","islami","sonali","ebl","ucb","ific","primebank","bb.org"];
+  var legit=["bracbank.com","dutchbanglabank.com","bkash.com","nagad.com.bd","thecitybank.com","islamibankbd.com","sonalibank.com.bd","ebl.com.bd","ucb.com.bd","bb.org.bd"];
+  try{var h=new URL(u.indexOf("http")===0?u:"http://"+u).hostname.toLowerCase();if(banks.some(function(b){return h.indexOf(b)!==-1;})&&!legit.some(function(o){return h===o||h.endsWith("."+o);}))bad.push("Fake Bank Domain");}catch(e){bad.push("Invalid URL");}
+  return {url:u,safe:bad.length===0,bad:bad};
+}
+function scanUrlBatch(txt){
+  var lines=txt.split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean);if(!lines.length)return;
+  var ok=0,threat=0,cards=[];
+  lines.forEach(function(ln,i){
+    var r=auditOneUrl(ln);if(!r)return;
+    if(r.safe){ok++;cards.push({name:"URL #"+(i+1)+" (Safe)",lang:"HTTPS",line:i+1,score:5,status:"SAFE",vuln:r.url});}
+    else{threat++;cards.push({name:"PHISHING URL #"+(i+1),lang:"THREAT",line:i+1,score:95,status:"CRITICAL",vuln:r.url+" -> "+r.bad.join(", ")});}
+  });
+  var el=document.getElementById("bankRes");
+  if(el)el.innerHTML="<span style=\"color:"+(threat?"#ef4444":"#10b981")+";font-weight:bold\">Bulk Audit: "+lines.length+" URLs | 🚨 "+threat+" Phishing | ✅ "+ok+" Safe</span>";
+  if(typeof render==="function")render({functions:cards,intrusions:[]});
+}
+function openBulkUrls(){var inp=prompt("Paste multiple Banking/SMS URLs (one per line):","https://bracbank.com");if(inp)scanUrlBatch(inp);}
+function readBulkUrlFile(inp){var f=inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){scanUrlBatch(rd.result);inp.value="";};rd.readAsText(f);}
+function loadIsoSample(){
+  var sel=document.getElementById("langSel")||document.querySelector("select");if(sel)sel.value=".java";
+  var box=document.getElementById("codeBox")||document.querySelector("textarea");
+  if(box)box.value="import javax.crypto.Cipher;\npublic class CardGateway {\n    public void processISO8583(String pan, String field52PinBlock) throws Exception {\n        System.out.println(\"ISO8583 PAN: \" + pan + \" PIN: \" + field52PinBlock);\n        Cipher c = Cipher.getInstance(\"AES/ECB/PKCS5Padding\");\n    }\n}";
+  if(typeof scanSnippet==="function")scanSnippet();
+}
 
 </script>
 </body>
