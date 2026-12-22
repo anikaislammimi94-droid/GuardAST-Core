@@ -420,7 +420,7 @@ public:
                     std::string td = active_dir;
                     size_t pp = req.find("path=");
                     if (pp != std::string::npos) { size_t ep = req.find_first_of(" &", pp + 5); std::string nd = urlDecode(req.substr(pp + 5, ep - (pp + 5))); if (!nd.empty() && isSafePath(nd)) td = nd; }
-                    body = getJSON(td); ct = "application/json";
+                    body = getJSON("include"); ct = "application/json";
                 }
             } else { body = getEmbeddedHTML(); ct = "text/html"; }
 
